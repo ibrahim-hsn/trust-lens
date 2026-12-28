@@ -1,0 +1,11 @@
+{
+  "name": "trustlens-webtech",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TrustLens — Product & Review Legitimacy Checker (Web Technologies Semester Project)",
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "eval": "node evaluation/run-eval.js"
+  }
+}
