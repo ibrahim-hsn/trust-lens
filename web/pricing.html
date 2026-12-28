@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pricing &amp; Upgrade — TrustLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/css/tokens.css" />
+  <link rel="stylesheet" href="/src/css/base.css" />
+  <link rel="stylesheet" href="/src/css/components.css" />
+</head>
+<body>
+  <header class="site-header" data-shell-header></header>
+
+  <main>
+    <div class="container">
+      <h1>Free &amp; Premium Plans</h1>
+      <p style="margin-top:0.5rem;">
+        Start free with 3 investigations per day, or unlock unlimited scans, AI summaries, and side-by-side comparisons via Stripe (test mode) or local PKR 200 transfer.
+      </p>
+
+      <div id="pricing-banner" class="alert hidden" role="status"></div>
+
+      <section class="grid-2" style="margin-top:1.5rem;">
+        <article class="folio">
+          <span class="stamp stamp-neutral">Free Tier</span>
+          <h2 style="margin-top:0.75rem;">PKR 0 <span style="font-size:1rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
+          <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin:1rem 0 1.25rem;">
+            <li style="margin-bottom:0.45rem;">3 full store &amp; review scans per day</li>
+            <li style="margin-bottom:0.45rem;">Last 5 saved Trust Reports in Trust Passport</li>
+            <li style="margin-bottom:0.45rem;">Explainable 4-category score, Evidence Cards &amp; Review DNA</li>
+            <li>Full access to Detective Mode</li>
+          </ul>
+          <a href="/signup.html" class="btn btn-secondary">Create Free Account</a>
+        </article>
+
+        <article class="folio" style="border-color: var(--accent);">
+          <span class="stamp stamp-ok">Premium Tier</span>
+          <h2 style="margin-top:0.75rem;">PKR 200 <span style="font-size:1rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
+          <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin:1rem 0 1.25rem;">
+            <li style="margin-bottom:0.45rem;">Unlimited store &amp; CSV review scans</li>
+            <li style="margin-bottom:0.45rem;">Unlimited Trust Passport history &amp; seller comparisons</li>
+            <li style="margin-bottom:0.45rem;">AI plain-English explanations &amp; printable PDF export</li>
+            <li>Instant activation via Stripe test checkout, or under 1 hour via JazzCash/Easypaisa</li>
+          </ul>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-stripe-checkout">Pay with Stripe (Test Mode)</button>
+            <button type="button" class="btn btn-secondary hidden" id="btn-stripe-portal">Manage Billing</button>
+          </div>
+          <p class="field-hint" style="margin-top:0.65rem;">
+            Stripe demo test card: <span class="mono">4242 4242 4242 4242</span> (any future expiry &amp; CVC).
+          </p>
+        </article>
+      </section>
+
+      <!-- Local Pakistan Payment Option (Rs. 200 to 03391221222) -->
+      <section id="local-pay" class="folio" style="margin-top:2rem;">
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <span class="stamp stamp-warn">Local Pakistan Option · Activated within 1 hour</span>
+            <h2 style="margin-top:0.75rem;">Pay Rs. 200 via JazzCash / Easypaisa</h2>
+            <p>
+              Because Stripe does not onboard Pakistani merchants for live payouts, local shoppers can send <strong>PKR 200</strong> directly to the account below and submit their screenshot:
+            </p>
+            <div class="folio-tint" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:0.85rem;color:var(--ink-muted);">JazzCash · Easypaisa · NayaPay · SadaPay</div>
+                <div class="mono" style="font-size:1.35rem;font-weight:700;">03391221222</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-account">Copy Number</button>
+            </div>
+            <div id="local-requests" style="margin-top:1.25rem;"></div>
+          </div>
+
+          <form id="manual-pay-form">
+            <fieldset style="margin-bottom:0;">
+              <legend>Submit Rs. 200 Payment Proof</legend>
+              <div class="field">
+                <label for="mp-method">Payment Method</label>
+                <select id="mp-method" required>
+                  <option value="JazzCash">JazzCash</option>
+                  <option value="Easypaisa">Easypaisa</option>
+                  <option value="NayaPay">NayaPay</option>
+                  <option value="SadaPay">SadaPay</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="mp-phone">Your Sender Phone / Account Number</label>
+                <input type="text" id="mp-phone" placeholder="03XXXXXXXXX" required />
+              </div>
+              <div class="field">
+                <label for="mp-tid">Transaction ID (TID)</label>
+                <input type="text" id="mp-tid" placeholder="e.g. 0987654321" required />
+              </div>
+              <div class="field">
+                <label for="mp-file">Payment Screenshot</label>
+                <input type="file" id="mp-file" accept="image/*" required />
+              </div>
+              <img id="mp-preview" class="hidden" alt="Payment screenshot preview" style="width:100%;max-height:180px;object-fit:contain;border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:0.85rem;" />
+              <button type="submit" class="btn btn-primary" id="btn-submit-manual">Submit Proof (Activate in 1 hr)</button>
+              <p id="mp-status" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--accent);"></p>
+            </fieldset>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shell-footer></footer>
+
+  <script type="module" src="/src/js/pages/pricing.js"></script>
+</body>
+</html>
