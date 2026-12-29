@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — TrustLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/css/tokens.css" />
+  <link rel="stylesheet" href="/src/css/base.css" />
+  <link rel="stylesheet" href="/src/css/components.css" />
+</head>
+<body>
+  <header class="site-header" data-shell-header></header>
+
+  <main>
+    <div class="container" style="max-width: 900px;">
+      <h1>Admin Payment Approvals</h1>
+      <p style="margin-top:0.4rem;">Review Rs. 200 JazzCash/Easypaisa screenshots sent to <span class="mono">03391221222</span> and activate Premium accounts in one click.</p>
+
+      <section id="admin-gate" class="folio" style="max-width:440px;">
+        <form id="admin-login-form">
+          <div class="field">
+            <label for="admin-secret-input">Admin Secret</label>
+            <input type="password" id="admin-secret-input" required placeholder="ADMIN_SECRET env variable" />
+          </div>
+          <button type="submit" class="btn btn-primary">Unlock Admin Panel</button>
+          <p id="admin-err" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--danger);"></p>
+        </form>
+      </section>
+
+      <section id="admin-board" class="hidden">
+        <div style="margin-bottom:1rem;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Refresh List</button>
+        </div>
+        <div id="admin-payments" class="grid-2"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shell-footer></footer>
+
+  <script type="module" src="/src/js/pages/admin.js"></script>
+</body>
+</html>
