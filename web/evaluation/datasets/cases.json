@@ -1,0 +1,114 @@
+[
+  {
+    "name": "Legit Campus Bookstore",
+    "expectedSuspicious": false,
+    "siteData": { "url": "https://readings-example.pk/item/1", "isHttps": true, "domainAgeDays": 2400, "registeredAt": "2020-01-10", "pageFetched": true, "policies": { "hasContact": true, "hasReturnPolicy": true, "hasPhysicalAddress": true, "hasPrivacyPolicy": true, "hasShippingPolicy": true } },
+    "productData": { "title": "Web Technologies Textbook", "description": "480-page paperback print edition with code exercises and diagrams.", "discountPct": 10 },
+    "reviews": [
+      { "rating": 5, "date": "2026-05-01", "text": "Clean printing and sturdy spine, delivered in three days." },
+      { "rating": 4, "date": "2026-06-14", "text": "Good reference book, corner had minor courier dent." },
+      { "rating": 5, "date": "2026-07-22", "text": "Useful chapters on HTTP and REST architecture." },
+      { "rating": 3, "date": "2026-08-30", "text": "Solid content but needs more CSS grid examples." },
+      { "rating": 5, "date": "2026-10-05", "text": "Original edition verified against publisher ISBN." },
+      { "rating": 4, "date": "2026-11-11", "text": "Fair price and responsive WhatsApp support." }
+    ]
+  },
+  {
+    "name": "Legit Cotton Apparel Store",
+    "expectedSuspicious": false,
+    "siteData": { "url": "https://khas-cotton-example.pk/kurta", "isHttps": true, "domainAgeDays": 1500, "registeredAt": "2022-10-01", "pageFetched": true, "policies": { "hasContact": true, "hasReturnPolicy": true, "hasPhysicalAddress": true, "hasPrivacyPolicy": true, "hasShippingPolicy": true } },
+    "productData": { "title": "100% Combed Cotton Kurta", "description": "Breathable summer fabric stitched in Faisalabad with size chart and 14-day exchange.", "discountPct": 15 },
+    "reviews": [
+      { "rating": 5, "date": "2026-04-02", "text": "Fabric stayed soft after washing and did not shrink." },
+      { "rating": 4, "date": "2026-05-19", "text": "Color is slightly darker than studio photos, still nice." },
+      { "rating": 5, "date": "2026-07-08", "text": "Fits true to medium size chart." },
+      { "rating": 4, "date": "2026-09-01", "text": "Stitching around the collar is clean and even." },
+      { "rating": 3, "date": "2026-10-12", "text": "Delivery took a week during sale rush." },
+      { "rating": 5, "date": "2026-11-28", "text": "Bought a second color after trying the first one." }
+    ]
+  },
+  {
+    "name": "Legit Local Coffee Roaster",
+    "expectedSuspicious": false,
+    "siteData": { "url": "https://lahore-roasters.pk/beans", "isHttps": true, "domainAgeDays": 760, "registeredAt": "2024-11-01", "pageFetched": true, "policies": { "hasContact": true, "hasReturnPolicy": true, "hasPhysicalAddress": true, "hasPrivacyPolicy": true, "hasShippingPolicy": true } },
+    "productData": { "title": "Medium Roast Whole Beans 250g", "description": "Freshly roasted Arabica beans sealed in one-way valve pouch with roast date stamp.", "discountPct": 5 },
+    "reviews": [
+      { "rating": 5, "date": "2026-03-10", "text": "Roast date was two days before delivery, great aroma." },
+      { "rating": 5, "date": "2026-05-14", "text": "Balanced chocolate notes in pour-over brew." },
+      { "rating": 4, "date": "2026-07-01", "text": "Slightly pricey for 250g but consistently fresh." },
+      { "rating": 4, "date": "2026-08-18", "text": "Grind option for French press was accurate." },
+      { "rating": 5, "date": "2026-10-03", "text": "My third order this semester, always reliable." },
+      { "rating": 4, "date": "2026-11-20", "text": "Clean valve bag kept beans fresh for weeks." }
+    ]
+  },
+  {
+    "name": "Legit Electronics Retailer",
+    "expectedSuspicious": false,
+    "siteData": { "url": "https://czone-example.com.pk/mouse", "isHttps": true, "domainAgeDays": 3100, "registeredAt": "2018-06-01", "pageFetched": true, "policies": { "hasContact": true, "hasReturnPolicy": true, "hasPhysicalAddress": true, "hasPrivacyPolicy": true, "hasShippingPolicy": true } },
+    "productData": { "title": "Wireless Optical Mouse M330", "description": "Silent click 1000 DPI optical mouse with 1-year official distributor warranty.", "discountPct": 12 },
+    "reviews": [
+      { "rating": 5, "date": "2026-02-11", "text": "Clicks are genuinely quiet during library study sessions." },
+      { "rating": 4, "date": "2026-04-22", "text": "Battery lasted over six months on daily laptop use." },
+      { "rating": 5, "date": "2026-06-30", "text": "Came with sealed box and warranty card." },
+      { "rating": 3, "date": "2026-08-12", "text": "Scroll wheel feels slightly stiff out of the box." },
+      { "rating": 5, "date": "2026-10-09", "text": "Picked up from Karachi branch, smooth service." },
+      { "rating": 4, "date": "2026-12-01", "text": "Good ergonomic shape for medium hands." }
+    ]
+  },
+  {
+    "name": "Suspicious Flash-Sale Watch Site",
+    "expectedSuspicious": true,
+    "siteData": { "url": "http://flash-luxury-watch-deals.xyz/pro", "isHttps": false, "domainAgeDays": 11, "registeredAt": "2026-12-16", "pageFetched": true, "policies": { "hasContact": false, "hasReturnPolicy": false, "hasPhysicalAddress": false, "hasPrivacyPolicy": false, "hasShippingPolicy": false } },
+    "productData": { "title": "Luxury Watch Only 3 items left! Sale ends in 04:00", "description": "Best watch.", "discountPct": 88, "hasCountdownTimer": true },
+    "reviews": [
+      { "rating": 5, "date": "2026-12-17", "text": "I was skeptical at first but this watch exceeded all expectations game changer" },
+      { "rating": 5, "date": "2026-12-17", "text": "I was skeptical at first but this watch exceeded all expectations must have" },
+      { "rating": 5, "date": "2026-12-17", "text": "Best product ever worth every single penny five stars all the way" },
+      { "rating": 5, "date": "2026-12-18", "text": "Exceeded all expectations look no further highly recommend to everyone" },
+      { "rating": 5, "date": "2026-12-18", "text": "Amazing product fast shipping top notch quality 100% satisfied" },
+      { "rating": 5, "date": "2026-12-18", "text": "Terrible broken plastic junk arrived damaged never buying again" }
+    ]
+  },
+  {
+    "name": "Suspicious Fake Earbuds Drop",
+    "expectedSuspicious": true,
+    "siteData": { "url": "https://mega-airpods-discount-pk.top/buds", "isHttps": true, "domainAgeDays": 19, "registeredAt": "2026-12-08", "pageFetched": true, "policies": { "hasContact": false, "hasReturnPolicy": false, "hasPhysicalAddress": false, "hasPrivacyPolicy": false, "hasShippingPolicy": false } },
+    "productData": { "title": "Pro Earbuds — Only 2 items left! Hurry!", "description": "Great sound.", "discountPct": 82, "hasCountdownTimer": true },
+    "reviews": [
+      { "rating": 5, "date": "2026-12-09", "text": "Best product ever exceeded my expectations worth every penny" },
+      { "rating": 5, "date": "2026-12-09", "text": "Best product ever exceeded my expectations fast shipping" },
+      { "rating": 5, "date": "2026-12-09", "text": "Terrible cheap fake arrived dead and seller ignored refund" },
+      { "rating": 5, "date": "2026-12-10", "text": "Awful broken charging case total waste of money" },
+      { "rating": 5, "date": "2026-12-10", "text": "Look no further five stars all the way truly remarkable" },
+      { "rating": 5, "date": "2026-12-10", "text": "Amazing product fast shipping 100% satisfied must have" }
+    ]
+  },
+  {
+    "name": "Synthetic Copied Skincare Reviews",
+    "expectedSuspicious": true,
+    "siteData": { "url": "https://glow-miracle-serum.buzz/vitc", "isHttps": true, "domainAgeDays": 25, "registeredAt": "2026-12-02", "pageFetched": true, "policies": { "hasContact": true, "hasReturnPolicy": false, "hasPhysicalAddress": false, "hasPrivacyPolicy": false, "hasShippingPolicy": false } },
+    "productData": { "title": "Miracle Serum 80% OFF Today Only", "description": "Miracle glow.", "discountPct": 80 },
+    "reviews": [
+      { "rating": 5, "date": "2026-12-03", "text": "Truly remarkable serum exceeded all expectations highly recommend to everyone" },
+      { "rating": 5, "date": "2026-12-03", "text": "Truly remarkable serum exceeded all expectations worth every single penny" },
+      { "rating": 5, "date": "2026-12-03", "text": "Truly remarkable serum exceeded all expectations game changer must have" },
+      { "rating": 5, "date": "2026-12-04", "text": "Truly remarkable serum exceeded all expectations five stars all the way" },
+      { "rating": 5, "date": "2026-12-04", "text": "Truly remarkable serum exceeded all expectations look no further today" },
+      { "rating": 5, "date": "2026-12-04", "text": "Truly remarkable serum exceeded all expectations top notch quality buy" }
+    ]
+  },
+  {
+    "name": "Time-Travelling Imported Reviews Store",
+    "expectedSuspicious": true,
+    "siteData": { "url": "https://velvet-tote-deals.click/bag", "isHttps": true, "domainAgeDays": 15, "registeredAt": "2026-12-12", "pageFetched": true, "policies": { "hasContact": false, "hasReturnPolicy": false, "hasPhysicalAddress": false, "hasPrivacyPolicy": true, "hasShippingPolicy": false } },
+    "productData": { "title": "Designer Tote 85% Off Limited Time Only", "description": "Luxury bag.", "discountPct": 85 },
+    "reviews": [
+      { "rating": 5, "date": "2024-05-10", "text": "Amazing product fast shipping worth every penny" },
+      { "rating": 5, "date": "2025-01-19", "text": "Amazing product fast shipping exceeded all expectations" },
+      { "rating": 5, "date": "2026-12-13", "text": "Best product ever look no further" },
+      { "rating": 5, "date": "2026-12-13", "text": "Best product ever five stars all the way" },
+      { "rating": 5, "date": "2026-12-13", "text": "Game changer truly remarkable must have" },
+      { "rating": 5, "date": "2026-12-13", "text": "Top notch quality 100% satisfied" }
+    ]
+  }
+]
