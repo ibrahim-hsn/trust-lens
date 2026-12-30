@@ -9,7 +9,7 @@
   };
 
   let gateMode = "login";
-  let activeApiBase = self.TRUSTLENS_CONFIG?.DEFAULT_API_BASE || "https://trustlens-digital.netlify.app";
+  let activeApiBase = self.TRUSTLENS_CONFIG?.DEFAULT_API_BASE || "https://trust-lens-web.vercel.app";
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -90,9 +90,9 @@
     const accountCard = document.getElementById("account-card");
 
     const base = activeApiBase.replace(/\/+$/, "");
-    document.getElementById("link-upgrade").href = `${base}/dashboard.html#upgrade`;
+    document.getElementById("link-upgrade").href = `${base}/pricing.html`;
     document.getElementById("link-portal").href = base;
-    document.getElementById("link-seller-apply").href = `${base}/#apply`;
+    document.getElementById("link-seller-apply").href = `${base}/pricing.html#local-pay`;
 
     if (!profile) {
       authGate.classList.remove("hidden");
@@ -108,7 +108,7 @@
     accountCard.classList.remove("hidden");
 
     const isPremium = profile.plan === "premium";
-    planPill.href = `${base}/dashboard.html#upgrade`;
+    planPill.href = `${base}/pricing.html`;
     planPill.className = `plan-pill${isPremium ? " premium" : ""}`;
     planPill.textContent = isPremium
       ? "PREMIUM"
@@ -264,7 +264,7 @@
         )
       );
       const upLink = el("a", "btn btn-primary btn-pill full-w", "Upgrade for Rs. 200 / mo");
-      upLink.href = `${activeApiBase.replace(/\/+$/, "")}/dashboard.html#upgrade`;
+      upLink.href = `${activeApiBase.replace(/\/+$/, "")}/pricing.html`;
       upLink.target = "_blank";
       upLink.rel = "noopener noreferrer";
       upCard.appendChild(upLink);

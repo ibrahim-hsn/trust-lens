@@ -3,7 +3,7 @@
   "name": "TrustLens — Check Before You Buy",
   "version": "1.0.0",
   "description": "Verify online stores, marketplace sellers (Daraz, Amazon), social shops, and product reviews before buying.",
-  "homepage_url": "https://trustlens-digital.netlify.app",
+  "homepage_url": "https://trust-lens-web.vercel.app",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -25,7 +25,7 @@
   ],
   "host_permissions": [
     "https://rdap.org/*",
-    "https://trustlens-digital.netlify.app/*"
+    "https://trust-lens-web.vercel.app/*"
   ],
   "background": {
     "service_worker": "background.js"
