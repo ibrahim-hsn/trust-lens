@@ -23,14 +23,15 @@ export async function initShell(activePage) {
 
     header.innerHTML = `
       <div class="container header-inner">
-        <a href="/index.html" class="brand-link">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
-              <path d="m9 12 2 2 4-4"></path>
+        <a href="/index.html" class="brand-link" aria-label="TrustLens Home">
+          <span class="brand-mark" style="background:linear-gradient(135deg,#0d2542,#07172b);" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none">
+              <circle cx="28" cy="28" r="15" stroke="#ffffff" stroke-width="5.5"/>
+              <line x1="39.5" y1="39.5" x2="52" y2="52" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+              <path d="M21.5 28.5l4.8 4.8 9.2-9.8" stroke="#4ee2b8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
-          <span>TrustLens</span>
+          <span>Trust<span style="color:var(--accent);">Lens</span></span>
         </a>
         <nav class="site-nav" aria-label="Primary">
           ${links
