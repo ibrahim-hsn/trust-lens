@@ -1,17 +1,26 @@
-import { json } from "./_lib/supabase.js";
+import { json, getAuthenticatedProfile } from "./_lib/supabase.js";
 
 /**
- * Optional Gemini free-tier plain-English explanation.
+ * Optional Gemini plain-English explanation.
  * Strictly explains the rule-based report; never decides or alters the score.
+ * Requires a signed-in account so the Gemini API key cannot be abused anonymously.
  */
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return json({}, 204);
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
 
+  const auth = await getAuthenticatedProfile(request, env);
+  if (auth.error) {
+    return json(
+      { ok: false, error: "Sign in to generate an AI plain-English summary. Rule-based scans remain unlimited." },
+      401
+    );
+  }
+
   const apiKey = String(env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
-    return json({ ok: false, error: "GEMINI_API_KEY is not configured in Cloudflare Pages." }, 400);
+    return json({ ok: false, error: "GEMINI_API_KEY is not configured in Vercel environment variables." }, 400);
   }
 
   try {

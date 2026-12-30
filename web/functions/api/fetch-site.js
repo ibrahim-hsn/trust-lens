@@ -5,6 +5,13 @@ const TWO_PART_TLDS = new Set([
   "co.uk", "org.uk", "com.au", "co.in", "com.br"
 ]);
 
+const BROWSER_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+  "Accept-Language": "en-US,en;q=0.9"
+};
+
 function extractDomain(hostname) {
   const clean = hostname.toLowerCase().replace(/^www\./, "");
   const parts = clean.split(".").filter(Boolean);
@@ -62,6 +69,124 @@ async function checkSafeBrowsing(targetUrl, apiKey) {
   }
 }
 
+export function extractSignalsFromHtml(html) {
+  // Scan full document (up to 1.2MB) so footer links & JSON-LD at the bottom are never truncated.
+  const bounded = String(html || "").slice(0, 1200000);
+  const lower = bounded.toLowerCase();
+
+  // Extract all hrefs + anchor text for reliable footer/nav policy detection
+  const linkBlobParts = [];
+  const linkRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  let linkCount = 0;
+  while ((m = linkRe.exec(bounded)) !== null && linkCount < 600) {
+    linkCount++;
+    const href = m[1].toLowerCase();
+    const label = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    if (href || label) linkBlobParts.push(`${href} ${label}`);
+  }
+  const linkBlob = linkBlobParts.join(" | ");
+  const searchPool = `${linkBlob}\n${lower}`;
+
+  const titleMatch = bounded.match(/<title[^>]*>([\s\S]{1,180}?)<\/title>/i);
+  const descMatch =
+    bounded.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{1,300})["']/i) ||
+    bounded.match(/<meta[^>]+content=["']([^"']{1,300})["'][^>]+name=["']description["']/i);
+  const discountMatch = lower.match(/\b([1-9]\d)\s*%\s*off\b/);
+
+  const policies = {
+    hasContact:
+      /mailto:|tel:|whatsapp|wa\.me|\/contact|contact[\s_-]*us|customer[\s_-]*(care|service|support)|help[\s_-]*center|get\s+in\s+touch|"contactpoint"|"telephone"|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\+\d{1,3}[\s-]?\d{2,4}[\s-]?\d{6,8}/i.test(
+        searchPool
+      ),
+    hasReturnPolicy:
+      /\/policies\/refund|\/return|\/refund|\/exchange|return[\s&/-]*(and[\s&/-]*)?(refund|exchange|policy)|refund[\s&/-]*policy|exchange[\s&/-]*policy|returns?\s*&\s*exchanges?|money[\s-]*back|cancellation\s*policy|"merchantreturnpolicy"/i.test(
+        searchPool
+      ),
+    hasPhysicalAddress:
+      /"streetaddress"|"postaladdress"|"addresslocality"|head\s*office|store\s*locator|find\s*a\s*store|our\s*stores|flagship\s*store|\b(street|road|rd\.|block|sector|suite|avenue|ave\.|blvd|plaza|tower|floor|gulberg|dha|clifton|f-\d|lahore|karachi|islamabad|rawalpindi|faisalabad|multan|london|new\s*york|postal|zip\s*code)\b/i.test(
+        searchPool
+      ),
+    hasPrivacyPolicy:
+      /\/policies\/privacy|\/privacy|privacy[\s_-]*policy|privacy[\s_-]*notice|data[\s_-]*protection|cookie[\s_-]*policy/i.test(
+        searchPool
+      ),
+    hasShippingPolicy:
+      /\/policies\/shipping|\/shipping|\/delivery|shipping[\s&/-]*(and[\s&/-]*)?(delivery|policy|info|rates|returns)|delivery[\s&/-]*(policy|info|information|details)|track[\s_-]*(your[\s_-]*)?order|dispatch\s*time|"offershippingdetails"/i.test(
+        searchPool
+      )
+  };
+
+  const visibleText = bounded
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return {
+    policies,
+    productData: {
+      title: titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "",
+      description: descMatch ? descMatch[1].trim() : "",
+      discountPct: discountMatch ? Number(discountMatch[1]) : null,
+      hasCountdownTimer: /countdown|ends\s+in\s+\d|flash\s*sale\s*timer/i.test(lower),
+      pageSnippet: visibleText.slice(0, 1000)
+    }
+  };
+}
+
+async function fetchHtmlText(url, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: BROWSER_HEADERS
+    });
+    if (!res.ok) return null;
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (ct && !ct.includes("text/html") && !ct.includes("application/xhtml")) return null;
+    return await res.text();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function inspectHtml(parsedUrl) {
+  const html = await fetchHtmlText(parsedUrl.href);
+  if (!html) {
+    // If deep product path failed, try origin homepage once
+    if (parsedUrl.pathname !== "/" && parsedUrl.pathname !== "") {
+      const homeHtml = await fetchHtmlText(`${parsedUrl.origin}/`, 6000);
+      if (homeHtml) {
+        return { pageFetched: true, ...extractSignalsFromHtml(homeHtml) };
+      }
+    }
+    return { pageFetched: false, policies: {}, productData: {} };
+  }
+
+  const primary = extractSignalsFromHtml(html);
+
+  // If user scanned a deep product page and footer policies were omitted, merge homepage policies
+  const policyValues = Object.values(primary.policies);
+  const missingCount = policyValues.filter((v) => v === false).length;
+  if (missingCount >= 2 && parsedUrl.pathname !== "/" && parsedUrl.pathname !== "") {
+    const homeHtml = await fetchHtmlText(`${parsedUrl.origin}/`, 5000);
+    if (homeHtml) {
+      const home = extractSignalsFromHtml(homeHtml);
+      for (const key of Object.keys(primary.policies)) {
+        primary.policies[key] = Boolean(primary.policies[key] || home.policies[key]);
+      }
+    }
+  }
+
+  return { pageFetched: true, ...primary };
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return json({}, 204);
@@ -83,7 +208,7 @@ export async function onRequest(context) {
     const [rdap, safeFlagged, htmlInfo] = await Promise.all([
       lookupRdap(domain),
       checkSafeBrowsing(parsed.href, env.GOOGLE_SAFE_BROWSING_KEY),
-      inspectHtml(parsed.href)
+      inspectHtml(parsed)
     ]);
 
     return json({
@@ -103,45 +228,5 @@ export async function onRequest(context) {
     });
   } catch (err) {
     return json({ ok: false, error: err.message }, 500);
-  }
-}
-
-async function inspectHtml(targetUrl) {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
-    const res = await fetch(targetUrl, {
-      signal: controller.signal,
-      headers: { "User-Agent": "TrustLensAcademicScanner/1.0" }
-    });
-    clearTimeout(timer);
-
-    if (!res.ok) return { pageFetched: false, policies: {}, productData: {} };
-    const html = (await res.text()).slice(0, 120000);
-    const lower = html.toLowerCase();
-
-    const titleMatch = html.match(/<title[^>]*>([^<]{1,180})<\/title>/i);
-    const descMatch = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{1,300})["']/i);
-    const discountMatch = lower.match(/(\d{2})\s*%\s*off/);
-
-    return {
-      pageFetched: true,
-      policies: {
-        hasContact: /contact|mailto:|tel:|whatsapp|wa\.me|support@/i.test(lower),
-        hasReturnPolicy: /return\s*policy|refund\s*policy|exchange\s*policy|\/returns|\/refund/i.test(lower),
-        hasPhysicalAddress: /\b(street|road|block|sector|suite|avenue|lahore|karachi|islamabad|postal|zip)\b/i.test(lower),
-        hasPrivacyPolicy: /privacy\s*policy|\/privacy/i.test(lower),
-        hasShippingPolicy: /shipping\s*policy|delivery\s*policy|\/shipping/i.test(lower)
-      },
-      productData: {
-        title: titleMatch ? titleMatch[1].trim() : "",
-        description: descMatch ? descMatch[1].trim() : "",
-        discountPct: discountMatch ? Number(discountMatch[1]) : null,
-        hasCountdownTimer: /countdown|ends\s+in\s+\d|flash\s*sale\s*timer/i.test(lower),
-        pageSnippet: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 1000)
-      }
-    };
-  } catch {
-    return { pageFetched: false, policies: {}, productData: {} };
   }
 }
