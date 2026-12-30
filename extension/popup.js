@@ -246,6 +246,7 @@
     );
 
     renderMetrics(localReport);
+    syncSaveButton();
 
     const stack = document.getElementById("results-stack");
     stack.innerHTML = "";
@@ -733,6 +734,109 @@
     }
   });
 
+  // Website Library (Liked & Trusted Stores)
+  async function loadLibrary() {
+    const { tlLibrary } = await chrome.storage.local.get(["tlLibrary"]);
+    return Array.isArray(tlLibrary) ? tlLibrary : [];
+  }
+
+  async function saveLibrary(items) {
+    await chrome.storage.local.set({ tlLibrary: items.slice(0, 60) });
+  }
+
+  async function syncSaveButton() {
+    const btn = document.getElementById("btn-save-site");
+    if (!btn) return;
+    const key = getStoreDbKey(currentRun.snapshot, currentRun.rdap);
+    const list = await loadLibrary();
+    const exists = Boolean(key && list.some((item) => item.key === key));
+    btn.classList.toggle("saved", exists);
+    const label = btn.querySelector("span");
+    if (label) label.textContent = exists ? "Saved" : "Save";
+  }
+
+  async function renderLibrary() {
+    const container = document.getElementById("library-list");
+    const countEl = document.getElementById("library-count");
+    if (!container || !countEl) return;
+    const items = await loadLibrary();
+    countEl.textContent = `${items.length} SAVED`;
+    container.innerHTML = "";
+
+    if (!items.length) {
+      const empty = el("div", "glass-card");
+      empty.appendChild(
+        el("p", "body-copy", "No saved websites yet. Click Save while inspecting any store you like.")
+      );
+      container.appendChild(empty);
+      return;
+    }
+
+    items.forEach((item) => {
+      const card = el("div", "lib-card");
+      const top = el("div", "lib-top");
+      top.appendChild(el("div", "lib-title", item.label));
+      top.appendChild(
+        el("span", `status-pill ${statusToState(item.status)}`, `${item.score}/100`)
+      );
+      card.appendChild(top);
+      card.appendChild(el("div", "lib-meta", `${item.domain || item.url} · Saved ${item.savedAt}`));
+
+      const actions = el("div", "lib-actions");
+      if (item.url && /^https?:\/\//i.test(item.url)) {
+        const openLink = el("a", "source-chip", "Visit");
+        openLink.href = item.url;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        actions.appendChild(openLink);
+      }
+      const checkBtn = el("button", "source-chip", "Re-check");
+      checkBtn.type = "button";
+      checkBtn.addEventListener("click", () => {
+        document.querySelector('.pill-tab[data-tab="inspect"]')?.click();
+        inspectQuickTarget(item.url || item.domain || item.label);
+      });
+      actions.appendChild(checkBtn);
+
+      const removeBtn = el("button", "source-chip", "Remove");
+      removeBtn.type = "button";
+      removeBtn.addEventListener("click", async () => {
+        const next = (await loadLibrary()).filter((x) => x.key !== item.key);
+        await saveLibrary(next);
+        renderLibrary();
+        syncSaveButton();
+      });
+      actions.appendChild(removeBtn);
+
+      card.appendChild(actions);
+      container.appendChild(card);
+    });
+  }
+
+  document.getElementById("btn-save-site").addEventListener("click", async () => {
+    if (!currentRun.snapshot || !currentRun.localReport) return;
+    const key = getStoreDbKey(currentRun.snapshot, currentRun.rdap);
+    if (!key) return;
+    const items = await loadLibrary();
+    const exists = items.some((x) => x.key === key);
+    if (exists) {
+      await saveLibrary(items.filter((x) => x.key !== key));
+    } else {
+      const entry = {
+        key,
+        label: getDisplayTarget(currentRun.snapshot, currentRun.rdap),
+        domain: currentRun.rdap?.domain || currentRun.snapshot.hostname || "",
+        url: currentRun.snapshot.canonicalUrl || currentRun.snapshot.url || "",
+        score: currentRun.localReport.score,
+        status: currentRun.localReport.status,
+        savedAt: new Date().toISOString().slice(0, 10)
+      };
+      await saveLibrary([entry, ...items.filter((x) => x.key !== key)]);
+    }
+    await syncSaveButton();
+    await renderLibrary();
+  });
+
   // Pill Tabs
   const pillNav = document.querySelector(".pill-nav");
   document.querySelectorAll(".pill-tab").forEach((tabBtn, idx) => {
@@ -745,7 +849,9 @@
       tabBtn.classList.add("active");
       tabBtn.setAttribute("aria-selected", "true");
       pillNav.classList.toggle("tab-1", idx === 1);
+      pillNav.classList.toggle("tab-2", idx === 2);
       document.getElementById(`view-${tabBtn.dataset.tab}`).classList.add("active");
+      if (tabBtn.dataset.tab === "library") renderLibrary();
     });
   });
 

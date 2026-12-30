@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCsvReviews, parseManualReviews, scoreSentiment } from "../src/js/engine/text-utils.js";
 import { buildTrustReport } from "../src/js/engine/scoring.js";
+import { extractSignalsFromHtml } from "../functions/api/fetch-site.js";
 
 test("parseCsvReviews handles headers, ratings, dates, and quoted commas", () => {
   const csv = [
@@ -110,4 +111,23 @@ test("buildTrustReport flags suspicious store with duplicates, burst, young doma
   assert.ok(report.evidenceCards.some((c) => c.ruleCode === "REVIEW_BURST"));
   assert.ok(report.evidenceCards.some((c) => c.ruleCode === "DUPLICATE_REVIEWS"));
   assert.ok(report.evidenceCards.some((c) => c.ruleCode === "SENTIMENT_MISMATCH"));
+});
+
+test("extractSignalsFromHtml detects footer policies beyond 120KB HTML size", () => {
+  const filler = "<div>" + "product catalog item ".repeat(7500) + "</div>"; // > 150KB
+  const html = `<!doctype html><html><head><title>Khaadi Style Store</title></head><body>${filler}
+    <footer>
+      <a href="/pages/contact-us">Contact Us</a>
+      <a href="/policies/refund-policy">Returns &amp; Exchanges</a>
+      <a href="/policies/shipping-policy">Shipping &amp; Delivery</a>
+      <a href="/policies/privacy-policy">Privacy Policy</a>
+      <p>Head Office: Gulberg III, Lahore, Pakistan</p>
+    </footer></body></html>`;
+
+  const { policies } = extractSignalsFromHtml(html);
+  assert.equal(policies.hasContact, true);
+  assert.equal(policies.hasReturnPolicy, true);
+  assert.equal(policies.hasShippingPolicy, true);
+  assert.equal(policies.hasPrivacyPolicy, true);
+  assert.equal(policies.hasPhysicalAddress, true);
 });
