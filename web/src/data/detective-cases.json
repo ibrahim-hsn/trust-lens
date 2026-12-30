@@ -1,0 +1,102 @@
+[
+  {
+    "id": "case-1",
+    "title": "Flash-Sale Smartwatch Store",
+    "url": "http://ultra-luxury-watch-deals.xyz/product/pro-x",
+    "price": "PKR 1,499 (Original PKR 14,999 — 90% OFF)",
+    "domainInfo": "Registered 9 days ago · No physical address · No return page",
+    "banner": "HURRY! Only 3 items left! Flash sale ends in 00:04:19",
+    "reviews": [
+      "5/5 (2026-12-10) — I was skeptical at first but this watch exceeded all expectations game changer!",
+      "5/5 (2026-12-10) — I was skeptical at first but this watch exceeded all expectations must have!",
+      "5/5 (2026-12-10) — Best product ever worth every single penny five stars all the way!"
+    ],
+    "clues": [
+      { "id": "http", "label": "No HTTPS encryption (plain HTTP)", "correct": true },
+      { "id": "discount", "label": "Unrealistic 90% discount + fake countdown timer", "correct": true },
+      { "id": "dupes", "label": "Copied wording & same-day review burst", "correct": true },
+      { "id": "new_domain", "label": "9-day-old .xyz domain with no return policy", "correct": true },
+      { "id": "price_pkr", "label": "Price is listed in Pakistani Rupees", "correct": false }
+    ],
+    "explanation": "A 9-day-old HTTP storefront combining a 90% discount, countdown pressure, missing return terms, and duplicated same-day 5-star reviews triggers High Caution across all four TrustLens categories."
+  },
+  {
+    "id": "case-2",
+    "title": "Established Campus Bookstore",
+    "url": "https://readings-lahore-example.pk/books/web-engineering",
+    "price": "PKR 2,450 (Original PKR 2,700 — 9% OFF)",
+    "domainInfo": "Registered 6.2 years ago · Gulberg Lahore address · 14-day return policy",
+    "banner": "In stock — standard 3–5 business day courier delivery.",
+    "reviews": [
+      "5/5 (2026-04-12) — Clean printing and sturdy binding, arrived well wrapped.",
+      "4/5 (2026-06-03) — Delivery took 4 days to Islamabad, book itself is original.",
+      "3/5 (2026-08-20) — Content is solid though chapter 6 diagrams are small."
+    ],
+    "clues": [
+      { "id": "balanced", "label": "No major scam clues — balanced ratings & established domain", "correct": true },
+      { "id": "burst", "label": "Coordinated 2-day review burst", "correct": false },
+      { "id": "no_https", "label": "Missing HTTPS encryption", "correct": false },
+      { "id": "scarcity", "label": "Aggressive countdown timer pressure", "correct": false }
+    ],
+    "explanation": "Reviews span four months, include specific product details and a realistic 3-star critique, and the domain has a 6-year history with verifiable address and return terms."
+  },
+  {
+    "id": "case-3",
+    "title": "Contradictory Earbuds Listing",
+    "url": "https://sound-drop-store.shop/earbuds-pro",
+    "price": "PKR 2,100 (Original PKR 4,900 — 57% OFF)",
+    "domainInfo": "Registered 41 days ago · WhatsApp only · No refund policy",
+    "banner": "Limited time offer — free shipping nationwide.",
+    "reviews": [
+      "5/5 (2026-11-28) — Terrible cheap plastic, left earbud stopped charging on day one.",
+      "5/5 (2026-11-29) — Arrived broken and seller ignored my WhatsApp messages.",
+      "5/5 (2026-11-30) — Completely disappointed, total waste of money."
+    ],
+    "clues": [
+      { "id": "mismatch", "label": "Rating & sentiment mismatch (5-star rating with angry text)", "correct": true },
+      { "id": "no_refund", "label": "41-day-old store with no refund policy", "correct": true },
+      { "id": "free_ship", "label": "Offers free nationwide shipping", "correct": false },
+      { "id": "https_bad", "label": "Uses HTTPS encryption", "correct": false }
+    ],
+    "explanation": "When a store imports or alters star ratings to 5/5 while the review text clearly describes broken goods, TrustLens flags a Rating & Sentiment Mismatch."
+  },
+  {
+    "id": "case-4",
+    "title": "Time-Travelling Reviews",
+    "url": "https://velvet-bags-official.store/tote",
+    "price": "PKR 3,200 (Original PKR 8,500 — 62% OFF)",
+    "domainInfo": "Domain registered 2026-12-01 · No physical address listed",
+    "banner": "Over 2,000 happy customers since 2022!",
+    "reviews": [
+      "5/5 (2024-03-15) — Best bag I have bought in years, love it!",
+      "5/5 (2025-07-09) — Amazing quality leather, fast shipping!",
+      "5/5 (2026-12-05) — Nice stitching and strap."
+    ],
+    "clues": [
+      { "id": "predate", "label": "Reviews dated years before the domain was registered", "correct": true },
+      { "id": "no_addr", "label": "Missing physical address", "correct": true },
+      { "id": "stitching", "label": "One reviewer mentions stitching and strap", "correct": false }
+    ],
+    "explanation": "Scam Timeline catches reviews dated in 2024–2025 on a domain registered in December 2026—a classic sign of copied or imported reviews."
+  },
+  {
+    "id": "case-5",
+    "title": "Generic Template Reviews",
+    "url": "https://glow-serum-pk.online/vit-c",
+    "price": "PKR 990 (Original PKR 4,950 — 80% OFF)",
+    "domainInfo": "Registered 22 days ago · Contact email uses free Gmail",
+    "banner": "Only 2 bottles left! Act now!",
+    "reviews": [
+      "5/5 (2026-12-12) — Truly remarkable product exceeded my expectations highly recommend.",
+      "5/5 (2026-12-12) — Truly remarkable quality exceeded all expectations worth every penny.",
+      "5/5 (2026-12-13) — Truly remarkable item look no further five stars all the way."
+    ],
+    "clues": [
+      { "id": "generic", "label": "Identical length & generic cliché phrases with zero skincare specifics", "correct": true },
+      { "id": "discount80", "label": "80% discount + 'Only 2 bottles left' scarcity pressure", "correct": true },
+      { "id": "gmail", "label": "22-day-old domain using generic Gmail instead of domain email", "correct": true },
+      { "id": "vitc", "label": "Product is a Vitamin C serum", "correct": false }
+    ],
+    "explanation": "None of the reviews mention texture, scent, or skin results—instead they repeat promotional clichés with almost identical word counts."
+  }
+]

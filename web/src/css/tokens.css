@@ -1,0 +1,81 @@
+/* TrustLens Editorial Investigation Design Tokens */
+:root,
+[data-theme="light"] {
+  --bg-page: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece4;
+  --bg-inset: #f3f0e8;
+
+  --ink-primary: #171a1f;
+  --ink-secondary: #434c59;
+  --ink-muted: #5d6673;
+
+  --border-subtle: #e2ddd3;
+  --border-strong: #c8c1b4;
+
+  --accent: #0d6e6e;
+  --accent-hover: #0a5858;
+  --accent-tint: #e6f4f3;
+  --accent-ink: #ffffff;
+
+  --ok: #156f48;
+  --ok-bg: #eaf7f0;
+  --ok-border: #b8e3cb;
+
+  --warn: #945605;
+  --warn-bg: #fef6e6;
+  --warn-border: #f2d399;
+
+  --danger: #a62626;
+  --danger-bg: #fdeeee;
+  --danger-border: #f3bcbc;
+
+  --shadow-sm: 0 2px 8px rgba(23, 26, 31, 0.05);
+  --shadow-md: 0 8px 24px rgba(23, 26, 31, 0.07);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --measure: 68ch;
+  --container-max: 1120px;
+}
+
+[data-theme="dark"] {
+  --bg-page: #111418;
+  --bg-surface: #181c22;
+  --bg-subtle: #20262e;
+  --bg-inset: #14181d;
+
+  --ink-primary: #f1f3f5;
+  --ink-secondary: #c4ccd6;
+  --ink-muted: #9aa4b2;
+
+  --border-subtle: #2a313b;
+  --border-strong: #3c4654;
+
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-tint: rgba(45, 212, 191, 0.14);
+  --accent-ink: #072221;
+
+  --ok: #4ade80;
+  --ok-bg: rgba(74, 222, 128, 0.12);
+  --ok-border: rgba(74, 222, 128, 0.3);
+
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.12);
+  --warn-border: rgba(251, 191, 36, 0.3);
+
+  --danger: #f87171;
+  --danger-bg: rgba(248, 113, 113, 0.13);
+  --danger-border: rgba(248, 113, 113, 0.32);
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+}

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scoring Methodology — TrustLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/css/tokens.css" />
+  <link rel="stylesheet" href="/src/css/base.css" />
+  <link rel="stylesheet" href="/src/css/components.css" />
+</head>
+<body>
+  <header class="site-header" data-shell-header></header>
+
+  <main>
+    <div class="container" style="max-width: 880px;">
+      <h1>Trust-Scoring Methodology</h1>
+      <p style="margin-top:0.6rem;">
+        TrustLens calculates every Trust Score using deterministic, inspectable rules. Optional AI explanations summarize findings in plain English but never secretly alter the score.
+      </p>
+
+      <section>
+        <h2>1. Weighted Formula</h2>
+        <div class="folio-tint mono" style="font-size:0.95rem;">
+          Overall Score = (Website × 0.30) + (Review × 0.30) + (Product × 0.20) + (Transparency × 0.20)
+        </div>
+        <p style="margin-top:0.85rem;">
+          Each category begins at <strong>100</strong>. Rules deduct documented points and attach an Evidence Card explaining what triggered the deduction.
+        </p>
+      </section>
+
+      <section>
+        <h2>2. Caution Bands &amp; Confidence</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Score Range</th>
+                <th>Caution Band</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">75 – 100</td>
+                <td><span class="stamp stamp-ok">Low Caution</span></td>
+                <td>Few or no measurable warning signs detected in submitted data.</td>
+              </tr>
+              <tr>
+                <td class="mono">50 – 74</td>
+                <td><span class="stamp stamp-warn">Moderate Caution</span></td>
+                <td>Some gaps or warning patterns warrant independent verification.</td>
+              </tr>
+              <tr>
+                <td class="mono">0 – 49</td>
+                <td><span class="stamp stamp-danger">High Caution</span></td>
+                <td>Multiple high-risk signals detected across domain, pricing, policies, or reviews.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>3. Review Authenticity Algorithms</h2>
+        <ul style="padding-left:1.25rem;color:var(--ink-secondary);">
+          <li style="margin-bottom:0.5rem;"><strong>Duplicate Clustering:</strong> Tokenizes each review into 3-word shingles and computes pairwise Jaccard similarity (threshold ≥ 0.42).</li>
+          <li style="margin-bottom:0.5rem;"><strong>Burst Detection:</strong> Sliding 48-hour window over review timestamps; flags when ≥ 65% of dated reviews cluster inside two days.</li>
+          <li style="margin-bottom:0.5rem;"><strong>Sentiment-Rating Mismatch:</strong> Negation-aware lexicon polarity contrasted against the 1–5 star rating.</li>
+          <li style="margin-bottom:0.5rem;"><strong>Uniform Length Detection:</strong> Flags low coefficient of variation (CV &lt; 0.16) across ≥ 6 reviews.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. Ethical Limitation</h2>
+        <div class="folio">
+          <p style="margin-bottom:0;">
+            TrustLens produces a structured risk assessment, not a legal declaration of fraud. A newly registered store can be legitimate, and genuine buyers sometimes write brief praise. Users are shown the evidence to make an informed final decision.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shell-footer></footer>
+
+  <script type="module">
+    import { initShell } from "/src/js/core/nav.js";
+    initShell("methodology");
+  </script>
+</body>
+</html>
