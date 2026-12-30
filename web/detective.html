@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detective Mode — TrustLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/css/tokens.css" />
+  <link rel="stylesheet" href="/src/css/base.css" />
+  <link rel="stylesheet" href="/src/css/components.css" />
+</head>
+<body>
+  <header class="site-header" data-shell-header></header>
+
+  <main>
+    <div class="container" style="max-width: 860px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+        <div>
+          <h1>Detective Mode</h1>
+          <p style="margin-top:0.4rem;margin-bottom:0;">
+            Inspect each case file, select every real warning clue, and earn your Sharp Shopper score.
+          </p>
+        </div>
+        <div class="stamp stamp-ok mono" id="detective-score-pill">Sharp Shopper: 0 pts</div>
+      </div>
+
+      <section id="case-stage" class="folio" aria-live="polite"></section>
+    </div>
+  </main>
+
+  <footer class="site-footer" data-shell-footer></footer>
+
+  <script type="module" src="/src/js/pages/detective.js"></script>
+</body>
+</html>
