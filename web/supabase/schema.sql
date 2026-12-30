@@ -207,6 +207,29 @@ create policy "Users view own comparisons" on public.saved_comparisons
 create policy "Users view own payments" on public.payment_requests
   for select using (auth.uid() = user_id);
 
+-- 13. Certified Sellers (TrustLens Verified Rs. 1,500 / 2x Money-Back Guaranteed Rs. 3,000)
+create table if not exists public.verified_sellers (
+  id bigint generated always as identity primary key,
+  user_id uuid references public.profiles(id) on delete set null,
+  store_name text not null,
+  domain text not null,
+  contact_email text not null,
+  business_address text not null,
+  tier text not null default 'verified' check (tier in ('verified', 'guaranteed_2x')),
+  amount_pkr integer not null default 1500,
+  payment_method text not null default 'JazzCash',
+  transaction_id text not null,
+  guarantee_pledge boolean not null default false,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  reviewed_at timestamptz
+);
+
+alter table public.verified_sellers enable row level security;
+create policy "Public view approved sellers" on public.verified_sellers
+  for select using (status = 'approved');
+
 -- Public storage bucket for JazzCash/Easypaisa payment screenshots
 insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', true)

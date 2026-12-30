@@ -18,8 +18,24 @@ function showBanner(msg, cls = "alert-ok") {
 
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get("checkout") === "success") {
-  await refreshProfile();
-  showBanner("Stripe Checkout succeeded! Your Premium status will activate via webhook in moments.", "alert-ok");
+  const sessionId = urlParams.get("session_id");
+  if (sessionId && isLoggedIn()) {
+    showBanner("Verifying your Stripe payment...", "alert-ok");
+    const vRes = await apiRequest("/api/stripe-checkout", {
+      method: "POST",
+      body: { action: "verify", sessionId }
+    });
+    await refreshProfile();
+    if (vRes.ok) {
+      showBanner("Payment verified! Your TrustLens Premium account is now active.", "alert-ok");
+      initShell("pricing");
+    } else {
+      showBanner(vRes.data?.error || "Payment received; refresh in a moment if Premium is not active yet.", "alert-warn");
+    }
+  } else {
+    await refreshProfile();
+    showBanner("Stripe Checkout succeeded! Refresh if Premium is not active yet.", "alert-ok");
+  }
 } else if (urlParams.get("checkout") === "cancel") {
   showBanner("Checkout was cancelled. You can try again anytime or use JazzCash/Easypaisa below.", "alert-warn");
 }
@@ -139,6 +155,67 @@ document.getElementById("manual-pay-form").addEventListener("submit", async (e) 
     compressedProof = null;
     document.getElementById("mp-preview").classList.add("hidden");
     await loadManualRequests();
+
+// Certified Seller Audit Application & Public Directory
+const sellerForm = document.getElementById("seller-audit-form");
+if (sellerForm) {
+  sellerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btn-submit-seller");
+    const statusEl = document.getElementById("sa-status");
+    btn.disabled = true;
+    statusEl.textContent = "Submitting Seller Audit application...";
+    try {
+      const res = await apiRequest("/api/sellers", {
+        method: "POST",
+        body: {
+          storeName: document.getElementById("sa-name").value.trim(),
+          domain: document.getElementById("sa-domain").value.trim(),
+          contactEmail: document.getElementById("sa-email").value.trim(),
+          tier: document.getElementById("sa-tier").value,
+          businessAddress: document.getElementById("sa-address").value.trim(),
+          paymentMethod: document.getElementById("sa-method").value,
+          transactionId: document.getElementById("sa-tid").value.trim(),
+          guaranteePledge: document.getElementById("sa-pledge").checked
+        }
+      });
+      if (!res.ok) throw new Error(res.data?.error || "Could not submit application.");
+      statusEl.textContent = res.data.message;
+      sellerForm.reset();
+    } catch (err) {
+      statusEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+async function loadCertifiedDirectory() {
+  const wrap = document.getElementById("certified-directory");
+  if (!wrap) return;
+  try {
+    const res = await apiRequest("/api/sellers");
+    const sellers = res.ok ? res.data?.sellers || [] : [];
+    if (!sellers.length) return;
+    clear(wrap);
+    wrap.appendChild(el("h3", { style: "margin-top:0;font-size:1rem;", text: "Recently Certified Stores" }));
+    sellers.slice(0, 6).forEach((s) => {
+      const is2x = s.tier === "guaranteed_2x" || s.guarantee_pledge;
+      wrap.appendChild(
+        el("div", { class: "cat-item", style: "margin-bottom:0.5rem;" }, [
+          el("div", { class: "cat-head", style: "margin-bottom:0.15rem;" }, [
+            el("span", { text: `${s.store_name} (${s.domain})` }),
+            el("span", { class: "stamp stamp-ok", text: is2x ? "2× Guaranteed" : "Verified" })
+          ])
+        ])
+      );
+    });
+  } catch {
+    // ignore
+  }
+}
+
+loadCertifiedDirectory();
   } catch (err) {
     statusEl.textContent = err.message;
   } finally {
@@ -172,3 +249,64 @@ async function loadManualRequests() {
 }
 
 loadManualRequests();
+
+// Certified Seller Audit Application & Public Directory
+const sellerForm = document.getElementById("seller-audit-form");
+if (sellerForm) {
+  sellerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btn-submit-seller");
+    const statusEl = document.getElementById("sa-status");
+    btn.disabled = true;
+    statusEl.textContent = "Submitting Seller Audit application...";
+    try {
+      const res = await apiRequest("/api/sellers", {
+        method: "POST",
+        body: {
+          storeName: document.getElementById("sa-name").value.trim(),
+          domain: document.getElementById("sa-domain").value.trim(),
+          contactEmail: document.getElementById("sa-email").value.trim(),
+          tier: document.getElementById("sa-tier").value,
+          businessAddress: document.getElementById("sa-address").value.trim(),
+          paymentMethod: document.getElementById("sa-method").value,
+          transactionId: document.getElementById("sa-tid").value.trim(),
+          guaranteePledge: document.getElementById("sa-pledge").checked
+        }
+      });
+      if (!res.ok) throw new Error(res.data?.error || "Could not submit application.");
+      statusEl.textContent = res.data.message;
+      sellerForm.reset();
+    } catch (err) {
+      statusEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+async function loadCertifiedDirectory() {
+  const wrap = document.getElementById("certified-directory");
+  if (!wrap) return;
+  try {
+    const res = await apiRequest("/api/sellers");
+    const sellers = res.ok ? res.data?.sellers || [] : [];
+    if (!sellers.length) return;
+    clear(wrap);
+    wrap.appendChild(el("h3", { style: "margin-top:0;font-size:1rem;", text: "Recently Certified Stores" }));
+    sellers.slice(0, 6).forEach((s) => {
+      const is2x = s.tier === "guaranteed_2x" || s.guarantee_pledge;
+      wrap.appendChild(
+        el("div", { class: "cat-item", style: "margin-bottom:0.5rem;" }, [
+          el("div", { class: "cat-head", style: "margin-bottom:0.15rem;" }, [
+            el("span", { text: `${s.store_name} (${s.domain})` }),
+            el("span", { class: "stamp stamp-ok", text: is2x ? "2× Guaranteed" : "Verified" })
+          ])
+        ])
+      );
+    });
+  } catch {
+    // ignore
+  }
+}
+
+loadCertifiedDirectory();

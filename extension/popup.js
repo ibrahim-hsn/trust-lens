@@ -92,7 +92,7 @@
     const base = activeApiBase.replace(/\/+$/, "");
     document.getElementById("link-upgrade").href = `${base}/pricing.html`;
     document.getElementById("link-portal").href = base;
-    document.getElementById("link-seller-apply").href = `${base}/pricing.html#local-pay`;
+    document.getElementById("link-seller-apply").href = `${base}/pricing.html#seller-audit`;
 
     if (!profile) {
       authGate.classList.remove("hidden");

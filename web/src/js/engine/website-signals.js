@@ -231,6 +231,24 @@ export function evaluateWebsiteAndTransparency(siteData = {}) {
     });
   }
 
+  if (siteData.certifiedSeller) {
+    const cs = siteData.certifiedSeller;
+    const is2x = cs.tier === "guaranteed_2x" || cs.guarantee_pledge;
+    transparencyScore = Math.min(100, transparencyScore + 10);
+    transparencySignals.unshift({
+      ruleCode: "CERTIFIED_SELLER",
+      category: "transparency",
+      severity: "ok",
+      pointsDelta: 0,
+      title: is2x
+        ? `TrustLens Certified · 2× Money-Back Protected (${cs.store_name})`
+        : `TrustLens Verified Seller (${cs.store_name})`,
+      evidence: is2x
+        ? `This storefront passed a TrustLens Seller Audit and signed the 2× Money-Back Authenticity Pledge (valid until ${String(cs.expires_at || "").slice(0, 10) || "active"}).`
+        : `This storefront passed a TrustLens identity and policy audit (valid until ${String(cs.expires_at || "").slice(0, 10) || "active"}).`
+    });
+  }
+
   return {
     websiteScore: Math.max(0, Math.min(100, websiteScore)),
     transparencyScore: Math.max(0, Math.min(100, transparencyScore)),
