@@ -80,9 +80,11 @@ export async function initShell(activePage) {
           </p>
         </div>
         <nav class="footer-links" aria-label="Footer">
-          <a href="/methodology.html">Scoring Methodology</a>
+          <a href="/methodology.html">Methodology</a>
           <a href="/detective.html">Detective Mode</a>
-          <a href="/pricing.html">Pricing</a>
+          <a href="/pricing.html#seller-audit">Seller Audit</a>
+          <a href="/contact.html">Contact Us</a>
+          <a href="/privacy.html">Privacy Policy</a>
           <a href="/admin.html">Admin</a>
         </nav>
       </div>

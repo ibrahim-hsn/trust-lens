@@ -1,4 +1,4 @@
-import { json } from "./_lib/supabase.js";
+import { json, sbRest } from "./_lib/supabase.js";
 
 const TWO_PART_TLDS = new Set([
   "com.pk", "org.pk", "net.pk", "edu.pk", "gov.pk",
@@ -187,6 +187,21 @@ async function inspectHtml(parsedUrl) {
   return { pageFetched: true, ...primary };
 }
 
+async function lookupCertifiedSeller(domain, env) {
+  if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const res = await sbRest(env, "verified_sellers", {
+      query: `domain=eq.${encodeURIComponent(domain)}&status=eq.approved&order=created_at.desc&limit=1&select=store_name,domain,tier,guarantee_pledge,expires_at`
+    });
+    const row = Array.isArray(res.data) ? res.data[0] : null;
+    if (!row) return null;
+    if (row.expires_at && Date.parse(row.expires_at) < Date.now()) return null;
+    return row;
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return json({}, 204);
@@ -205,10 +220,11 @@ export async function onRequest(context) {
     }
 
     const domain = extractDomain(parsed.hostname);
-    const [rdap, safeFlagged, htmlInfo] = await Promise.all([
+    const [rdap, safeFlagged, htmlInfo, certifiedSeller] = await Promise.all([
       lookupRdap(domain),
       checkSafeBrowsing(parsed.href, env.GOOGLE_SAFE_BROWSING_KEY),
-      inspectHtml(parsed)
+      inspectHtml(parsed),
+      lookupCertifiedSeller(domain, env)
     ]);
 
     return json({
@@ -222,7 +238,8 @@ export async function onRequest(context) {
         domainAgeDays: rdap.domainAgeDays ?? null,
         safeBrowsingFlagged: safeFlagged,
         pageFetched: htmlInfo.pageFetched,
-        policies: htmlInfo.policies
+        policies: htmlInfo.policies,
+        certifiedSeller
       },
       productData: htmlInfo.productData
     });

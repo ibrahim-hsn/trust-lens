@@ -6,15 +6,20 @@ export async function onRequest(context) {
 
   const expected = String(env.ADMIN_SECRET || "").trim();
   const provided = request.headers.get("x-admin-secret") || "";
-  if (!expected) return json({ ok: false, error: "ADMIN_SECRET not set in Cloudflare Pages." }, 500);
+  if (!expected) return json({ ok: false, error: "ADMIN_SECRET not set in Vercel environment variables." }, 500);
   if (provided !== expected) return json({ ok: false, error: "Invalid admin secret." }, 401);
 
   try {
     if (request.method === "GET") {
-      const res = await sbRest(env, "payment_requests", {
-        query: "order=created_at.desc&limit=50&select=*"
+      const [payRes, sellerRes] = await Promise.all([
+        sbRest(env, "payment_requests", { query: "order=created_at.desc&limit=50&select=*" }),
+        sbRest(env, "verified_sellers", { query: "order=created_at.desc&limit=50&select=*" })
+      ]);
+      return json({
+        ok: true,
+        paymentRequests: Array.isArray(payRes.data) ? payRes.data : [],
+        sellerApplications: Array.isArray(sellerRes.data) ? sellerRes.data : []
       });
-      return json({ ok: true, paymentRequests: Array.isArray(res.data) ? res.data : [] });
     }
 
     if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
@@ -24,9 +29,7 @@ export async function onRequest(context) {
 
     if (body.action === "approve_payment") {
       const days = Math.max(1, Number(body.days) || 30);
-      const getRow = await sbRest(env, "payment_requests", {
-        query: `id=eq.${reqId}&select=*`
-      });
+      const getRow = await sbRest(env, "payment_requests", { query: `id=eq.${reqId}&select=*` });
       const row = Array.isArray(getRow.data) ? getRow.data[0] : null;
       if (!row) return json({ ok: false, error: "Payment request not found." }, 404);
 
@@ -49,6 +52,26 @@ export async function onRequest(context) {
         method: "PATCH",
         query: `id=eq.${reqId}`,
         body: { status: "rejected", admin_note: "Could not verify payment.", reviewed_at: new Date().toISOString() }
+      });
+      return json({ ok: true });
+    }
+
+    if (body.action === "approve_seller") {
+      const days = Math.max(1, Number(body.days) || 90);
+      const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+      await sbRest(env, "verified_sellers", {
+        method: "PATCH",
+        query: `id=eq.${reqId}`,
+        body: { status: "approved", expires_at: expiresAt, reviewed_at: new Date().toISOString() }
+      });
+      return json({ ok: true, message: `Seller certified until ${expiresAt.slice(0, 10)}` });
+    }
+
+    if (body.action === "reject_seller") {
+      await sbRest(env, "verified_sellers", {
+        method: "PATCH",
+        query: `id=eq.${reqId}`,
+        body: { status: "rejected", reviewed_at: new Date().toISOString() }
       });
       return json({ ok: true });
     }

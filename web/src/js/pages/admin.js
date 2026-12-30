@@ -94,6 +94,63 @@ async function loadPayments() {
 
     wrap.appendChild(card);
   });
+
+  const sellerWrap = document.getElementById("admin-sellers");
+  if (sellerWrap) {
+    clear(sellerWrap);
+    const sellers = data.sellerApplications || [];
+    if (!sellers.length) {
+      sellerWrap.appendChild(el("p", { text: "No Certified Seller Audit applications yet." }));
+    } else {
+      sellers.forEach((s) => {
+        const cls = s.status === "approved" ? "stamp-ok" : s.status === "rejected" ? "stamp-danger" : "stamp-warn";
+        const tierLabel = s.tier === "guaranteed_2x" ? "2× Guaranteed (Rs. 3,000)" : "Verified (Rs. 1,500)";
+        const card = el("article", { class: "folio" }, [
+          el("div", { style: "display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.5rem;" }, [
+            el("strong", { text: `${s.store_name} — ${s.domain}` }),
+            el("span", { class: `stamp ${cls}`, text: s.status.toUpperCase() })
+          ]),
+          el("p", {
+            class: "mono",
+            style: "font-size:0.84rem;margin-bottom:0.45rem;",
+            text: `${tierLabel} · ${s.payment_method} · TID ${s.transaction_id} · ${formatDate(s.created_at)}`
+          }),
+          el("p", {
+            style: "font-size:0.88rem;margin-bottom:0.75rem;",
+            text: `${s.contact_email} · ${s.business_address}`
+          })
+        ]);
+
+        if (s.status === "pending") {
+          card.appendChild(
+            el("div", { style: "display:flex;gap:0.6rem;" }, [
+              el("button", {
+                type: "button",
+                class: "btn btn-primary btn-sm",
+                text: "Approve (90 Days)",
+                onClick: async (e) => {
+                  e.target.disabled = true;
+                  await adminCall("POST", { action: "approve_seller", requestId: s.id, days: 90 });
+                  await loadPayments();
+                }
+              }),
+              el("button", {
+                type: "button",
+                class: "btn btn-secondary btn-sm",
+                text: "Reject",
+                onClick: async (e) => {
+                  e.target.disabled = true;
+                  await adminCall("POST", { action: "reject_seller", requestId: s.id });
+                  await loadPayments();
+                }
+              })
+            ])
+          );
+        }
+        sellerWrap.appendChild(card);
+      });
+    }
+  }
 }
 
 document.getElementById("admin-login-form").addEventListener("submit", async (e) => {

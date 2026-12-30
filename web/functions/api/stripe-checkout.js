@@ -1,4 +1,4 @@
-import { json, getAuthenticatedProfile } from "./_lib/supabase.js";
+import { json, sbRest, getAuthenticatedProfile } from "./_lib/supabase.js";
 
 function formEncode(obj) {
   const params = new URLSearchParams();
@@ -16,7 +16,7 @@ export async function onRequest(context) {
   const stripeKey = String(env.STRIPE_SECRET_KEY || "").trim();
   const priceId = String(env.STRIPE_PRICE_ID || "").trim();
   if (!stripeKey) {
-    return json({ ok: false, error: "STRIPE_SECRET_KEY is not configured in Cloudflare Pages." }, 400);
+    return json({ ok: false, error: "STRIPE_SECRET_KEY is not configured in Vercel environment variables." }, 400);
   }
 
   try {
@@ -26,6 +26,59 @@ export async function onRequest(context) {
     const { user, profile } = auth;
     const body = await request.json().catch(() => ({}));
     const origin = new URL(request.url).origin;
+
+    // Instant verification on return from Stripe Checkout so Premium activates without waiting on webhook
+    if (body.action === "verify") {
+      const sessionId = String(body.sessionId || "").trim();
+      if (!sessionId || !sessionId.startsWith("cs_")) {
+        return json({ ok: false, error: "Invalid Stripe session ID." }, 400);
+      }
+
+      const sRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+        headers: { Authorization: `Bearer ${stripeKey}` }
+      });
+      const sData = await sRes.json();
+      if (!sRes.ok) {
+        return json({ ok: false, error: sData.error?.message || "Could not verify Stripe session." }, 400);
+      }
+
+      const sessionUser = sData.client_reference_id || sData.metadata?.user_id;
+      if (sessionUser && sessionUser !== user.id) {
+        return json({ ok: false, error: "This checkout session belongs to a different account." }, 403);
+      }
+
+      if (sData.payment_status !== "paid" && sData.status !== "complete") {
+        return json({ ok: false, error: `Payment not completed yet (${sData.payment_status || sData.status}).` }, 400);
+      }
+
+      const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      await sbRest(env, "profiles", {
+        method: "PATCH",
+        query: `id=eq.${encodeURIComponent(user.id)}`,
+        body: {
+          plan: "premium",
+          stripe_customer_id: sData.customer || profile.stripe_customer_id || null,
+          premium_expires_at: expiresAt
+        }
+      });
+
+      if (sData.subscription) {
+        await sbRest(env, "subscriptions", {
+          method: "POST",
+          query: "on_conflict=stripe_subscription_id",
+          prefer: "resolution=merge-duplicates",
+          body: {
+            user_id: user.id,
+            stripe_customer_id: sData.customer || null,
+            stripe_subscription_id: String(sData.subscription),
+            status: "active",
+            current_period_end: expiresAt
+          }
+        });
+      }
+
+      return json({ ok: true, plan: "premium", expiresAt });
+    }
 
     if (body.action === "portal") {
       if (!profile.stripe_customer_id) {
@@ -48,7 +101,7 @@ export async function onRequest(context) {
     }
 
     if (!priceId) {
-      return json({ ok: false, error: "STRIPE_PRICE_ID is not configured in Cloudflare Pages." }, 400);
+      return json({ ok: false, error: "STRIPE_PRICE_ID is not configured in Vercel environment variables." }, 400);
     }
 
     const sessionRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
@@ -64,7 +117,7 @@ export async function onRequest(context) {
         client_reference_id: user.id,
         customer_email: profile.email,
         "metadata[user_id]": user.id,
-        success_url: `${origin}/pricing.html?checkout=success`,
+        success_url: `${origin}/pricing.html?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/pricing.html?checkout=cancel`
       })
     });

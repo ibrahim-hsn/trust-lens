@@ -120,6 +120,92 @@
           </form>
         </div>
       </section>
+
+      <!-- TrustLens Certified Seller Audit & 2x Money-Back Buyer Protection -->
+      <section id="seller-audit" class="folio folio-glow" style="margin-top:2rem;">
+        <div class="grid-2" style="align-items:start;">
+          <div>
+            <span class="stamp stamp-ok">For Online Store Owners · 90-Day Seal</span>
+            <h2 style="margin-top:0.75rem;">TrustLens Certified Seller Audit</h2>
+            <p>
+              Stand out like <strong>Daraz Mall / AliExpress Buyer Protection</strong>. Get your store audited by TrustLens so shoppers see a green Certified Badge directly on your Trust Report and Chrome Extension scans.
+            </p>
+
+            <div class="folio-tint" style="margin-bottom:0.85rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>TrustLens Verified Seller</strong>
+                <span class="mono" style="font-weight:700;color:var(--accent);">PKR 1,500 / 90d</span>
+              </div>
+              <p style="font-size:0.88rem;margin:0.35rem 0 0;">Domain ownership, physical address, and return/shipping policy audit + Verified Seller seal.</p>
+            </div>
+
+            <div class="folio-tint" style="border-color:var(--ok-border);">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>2× Money-Back Certified</strong>
+                <span class="mono" style="font-weight:700;color:var(--ok);">PKR 3,000 / 90d</span>
+              </div>
+              <p style="font-size:0.88rem;margin:0.35rem 0 0;">Full store audit + signed <strong>2× Money-Back Authenticity Pledge</strong>: if a buyer proves counterfeit or non-delivery, the seller refunds double or loses certification.</p>
+            </div>
+
+            <div id="certified-directory" style="margin-top:1.25rem;"></div>
+          </div>
+
+          <form id="seller-audit-form">
+            <fieldset style="margin-bottom:0;">
+              <legend>Apply for Seller Certification</legend>
+              <div class="field">
+                <label for="sa-name">Store / Brand Name</label>
+                <input type="text" id="sa-name" placeholder="e.g. Lahore Leather Co." required />
+              </div>
+              <div class="field">
+                <label for="sa-domain">Store Website / Domain</label>
+                <input type="text" id="sa-domain" placeholder="e.g. lahoreleather.pk" required />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-email">Official Business Email</label>
+                  <input type="email" id="sa-email" placeholder="support@yourstore.pk" required />
+                </div>
+                <div class="field">
+                  <label for="sa-tier">Certification Tier</label>
+                  <select id="sa-tier" required>
+                    <option value="verified">Verified Seller — PKR 1,500</option>
+                    <option value="guaranteed_2x">2× Money-Back Certified — PKR 3,000</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="sa-address">Physical Business / Warehouse Address</label>
+                <input type="text" id="sa-address" placeholder="Street, Sector/Block, City" required />
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-method">Payment Method (to 03391221222)</label>
+                  <select id="sa-method" required>
+                    <option value="JazzCash">JazzCash</option>
+                    <option value="Easypaisa">Easypaisa</option>
+                    <option value="NayaPay">NayaPay</option>
+                    <option value="SadaPay">SadaPay</option>
+                    <option value="Bank Transfer">Bank Transfer</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sa-tid">Transaction ID (TID)</label>
+                  <input type="text" id="sa-tid" placeholder="e.g. 9912345678" required />
+                </div>
+              </div>
+              <div class="field" style="display:flex;gap:0.55rem;align-items:flex-start;">
+                <input type="checkbox" id="sa-pledge" style="width:auto;margin-top:0.25rem;" />
+                <label for="sa-pledge" style="font-weight:500;font-size:0.88rem;margin:0;">
+                  I agree to the <strong>TrustLens 2× Money-Back Authenticity Pledge</strong> (required for the PKR 3,000 tier) and confirm our business policies are accurate.
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary" id="btn-submit-seller">Submit Seller Audit Application</button>
+              <p id="sa-status" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--accent);"></p>
+            </fieldset>
+          </form>
+        </div>
+      </section>
     </div>
   </main>
 
