@@ -312,52 +312,99 @@ function normalizeStoreKey(target) {
 
 async function storeLookup(target) {
   const key = normalizeStoreKey(target);
+  if (!key) return { ok: true, target: "", verifiedSeller: null, reviews: [], communityStats: { count: 0, avgRating: null } };
   const base = await getApiBase();
-  let verifiedSeller = null;
 
-  if (key && key.includes(".")) {
-    try {
-      const res = await fetchWithTimeout(
-        `${base}/api/sellers?domain=${encodeURIComponent(key)}`,
-        {},
-        6000
-      );
-      const { parsed } = await parseJsonSafe(res);
-      if (res.ok && parsed?.certifiedSeller) {
-        const cs = parsed.certifiedSeller;
-        verifiedSeller = {
-          storeName: cs.store_name,
-          tier: cs.tier,
-          badgeDate: cs.tier === "guaranteed_2x" ? "2× Protected" : "Verified"
-        };
-      }
-    } catch {
-      // ignore offline
+  try {
+    const res = await fetchWithTimeout(
+      `${base}/api/store?target=${encodeURIComponent(key)}`,
+      {},
+      7000
+    );
+    const { parsed } = await parseJsonSafe(res);
+    if (res.ok && parsed?.ok) {
+      return parsed;
     }
+  } catch {
+    // ignore offline
   }
 
-  const localKey = `tl_notes_${key}`;
-  const stored = await chrome.storage.local.get([localKey]);
-  const reviews = Array.isArray(stored?.[localKey]) ? stored[localKey] : [];
-
-  return { ok: true, target: key, verifiedSeller, reviews };
+  return { ok: true, target: key, verifiedSeller: null, reviews: [], communityStats: { count: 0, avgRating: null } };
 }
 
 async function submitReview(payload) {
   const key = normalizeStoreKey(payload.target);
   if (!key) return { ok: false, error: "Invalid store target." };
+
+  const { status, data } = await authedFetch("/api/store", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "review",
+      target: key,
+      rating: Number(payload.rating) || 5,
+      comment: String(payload.comment || "").trim()
+    })
+  });
+
+  if (status >= 200 && status < 300 && data?.ok) return data;
+  return { ok: false, error: data?.error || "Could not publish review." };
+}
+
+async function getAccountLibraryCacheKey() {
   const { tlProfile } = await getStoredAuth();
-  const entry = {
-    author: tlProfile?.full_name || (tlProfile?.email || "Shopper").split("@")[0],
-    rating: Number(payload.rating) || 5,
-    comment: String(payload.comment || "").trim().slice(0, 220),
-    createdAt: new Date().toISOString().slice(0, 10)
-  };
-  const localKey = `tl_notes_${key}`;
-  const stored = await chrome.storage.local.get([localKey]);
-  const prev = Array.isArray(stored?.[localKey]) ? stored[localKey] : [];
-  await chrome.storage.local.set({ [localKey]: [entry, ...prev].slice(0, 20) });
-  return { ok: true, entry };
+  return tlProfile?.id ? `tl_lib_${tlProfile.id}` : null;
+}
+
+async function handleLibrary(message) {
+  const cacheKey = await getAccountLibraryCacheKey();
+  if (!cacheKey) return { ok: false, items: [], error: "Sign in to view your saved library." };
+
+  if (message.type === "LIBRARY_LIST") {
+    const { status, data } = await authedFetch("/api/store?action=library", { method: "GET" });
+    if (status === 200 && data?.ok && Array.isArray(data.items)) {
+      await chrome.storage.local.set({ [cacheKey]: data.items });
+      return { ok: true, items: data.items };
+    }
+    const cached = await chrome.storage.local.get([cacheKey]);
+    return { ok: true, items: Array.isArray(cached?.[cacheKey]) ? cached[cacheKey] : [] };
+  }
+
+  if (message.type === "LIBRARY_SAVE") {
+    const entry = message.entry || {};
+    const { status, data } = await authedFetch("/api/store", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "library_save", ...entry })
+    });
+    if (status >= 200 && status < 300 && data?.ok && data.item) {
+      const cached = await chrome.storage.local.get([cacheKey]);
+      const prev = Array.isArray(cached?.[cacheKey]) ? cached[cacheKey] : [];
+      const next = [data.item, ...prev.filter((x) => x.key !== data.item.key)];
+      await chrome.storage.local.set({ [cacheKey]: next });
+      return { ok: true, items: next, item: data.item };
+    }
+    return { ok: false, error: data?.error || "Could not save store." };
+  }
+
+  if (message.type === "LIBRARY_REMOVE") {
+    const key = normalizeStoreKey(message.key);
+    const { status, data } = await authedFetch("/api/store", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "library_remove", key })
+    });
+    if (status >= 200 && status < 300 && data?.ok) {
+      const cached = await chrome.storage.local.get([cacheKey]);
+      const prev = Array.isArray(cached?.[cacheKey]) ? cached[cacheKey] : [];
+      const next = prev.filter((x) => x.key !== key);
+      await chrome.storage.local.set({ [cacheKey]: next });
+      return { ok: true, items: next };
+    }
+    return { ok: false, error: data?.error || "Could not remove store." };
+  }
+
+  return { ok: false, error: "Unsupported library action." };
 }
 
 function replyAsync(promise, sendResponse) {
@@ -387,6 +434,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === "SUBMIT_REVIEW") {
     return replyAsync(submitReview(message.payload), sendResponse);
+  }
+  if (
+    message?.type === "LIBRARY_LIST" ||
+    message?.type === "LIBRARY_SAVE" ||
+    message?.type === "LIBRARY_REMOVE"
+  ) {
+    return replyAsync(handleLibrary(message), sendResponse);
   }
   return false;
 });

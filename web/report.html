@@ -48,6 +48,7 @@
           </div>
           <div class="no-print" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
             <a href="/scan.html" class="btn btn-ghost btn-sm">New Scan</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-save-library">Save to Library</button>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-explain">Plain-English AI Summary</button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-print-pdf">Print / Save PDF</button>
           </div>
@@ -99,6 +100,28 @@
         <section class="folio" style="margin-top:1.25rem;" aria-labelledby="bingo-heading">
           <h2 id="bingo-heading" style="margin-top:0;font-size:1.15rem;">Detected Risk Patterns (Scam Pattern Bingo)</h2>
           <div id="rep-bingo"></div>
+        </section>
+
+        <!-- Shared Community Shopper Reviews -->
+        <section class="folio no-print" style="margin-top:1.25rem;" aria-labelledby="comm-heading">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+            <h2 id="comm-heading" style="margin:0;font-size:1.15rem;">Community Shopper Reviews</h2>
+            <span id="comm-stats" class="stamp stamp-neutral mono">Loading...</span>
+          </div>
+          <p style="font-size:0.875rem;">Shared across the TrustLens website and Chrome extension to help future buyers evaluate this seller.</p>
+          <div id="comm-list" style="margin-bottom:1rem;"></div>
+          <form id="comm-form" style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+            <select id="comm-rating" style="width:140px;">
+              <option value="5">5 / 5 Stars</option>
+              <option value="4">4 / 5 Stars</option>
+              <option value="3">3 / 5 Stars</option>
+              <option value="2">2 / 5 Stars</option>
+              <option value="1">1 / 5 Stars</option>
+            </select>
+            <input type="text" id="comm-comment" style="flex:1;min-width:220px;" placeholder="Share your real delivery or quality experience with this store..." required />
+            <button type="submit" class="btn btn-primary btn-sm" id="btn-comm-submit">Post Community Review</button>
+          </form>
+          <p id="comm-msg" style="margin:0.5rem 0 0;font-size:0.84rem;color:var(--accent);"></p>
         </section>
 
         <!-- Recommended Actions & Feedback -->

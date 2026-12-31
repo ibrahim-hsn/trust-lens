@@ -8,6 +8,8 @@ import { todayPktDate, normalizeGeminiModel } from "../functions/api/_lib/supaba
 import { onRequest as authHandler } from "../functions/api/auth.js";
 import { onRequest as inspectHandler } from "../functions/api/inspect.js";
 import { onRequest as explainHandler } from "../functions/api/explain.js";
+import { onRequest as storeHandler } from "../functions/api/store.js";
+import { buildTrustReport } from "../src/js/engine/scoring.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIR = path.resolve(__dirname, "..");
@@ -502,4 +504,160 @@ test("SEO & Semantic HTML Integrity: all 12 web pages preserve titles, canonical
   assert.ok(fs.existsSync(path.join(WEB_DIR, "sitemap.xml")));
   assert.ok(fs.existsSync(path.join(WEB_DIR, "robots.txt")));
   assert.ok(fs.existsSync(path.join(WEB_DIR, "googleaada94683fa94fae.html")));
+});
+
+test("Account-Bound Library & Shared Community Reviews: library isolates per user while community reviews help all users", async () => {
+  const savedWebsites = [];
+  const storeReviews = [];
+
+  await withMockFetch(
+    async (url, opts = {}) => {
+      const u = String(url);
+      if (u.endsWith("/auth/v1/user")) {
+        const tok = opts.headers?.Authorization?.replace("Bearer ", "");
+        if (tok === "tok_user1") {
+          return jsonResponse({ id: "u1", email: "ali@example.com", email_confirmed_at: "2026-12-01T00:00:00Z" });
+        }
+        if (tok === "tok_user2") {
+          return jsonResponse({ id: "u2", email: "sara@example.com", email_confirmed_at: "2026-12-01T00:00:00Z" });
+        }
+        return jsonResponse({ msg: "Unauthorized" }, 401);
+      }
+      if (u.includes("/rest/v1/profiles")) {
+        const isU1 = u.includes("u1");
+        return jsonResponse([
+          {
+            id: isU1 ? "u1" : "u2",
+            email: isU1 ? "ali@example.com" : "sara@example.com",
+            full_name: isU1 ? "Ali" : "Sara",
+            plan: "free",
+            daily_scans_used: 0,
+            last_scan_date: todayPktDate()
+          }
+        ]);
+      }
+      if (u.includes("/rest/v1/saved_websites")) {
+        if (!opts.method || opts.method === "GET") {
+          const uid = u.includes("user_id=eq.u1") ? "u1" : "u2";
+          return jsonResponse(savedWebsites.filter((w) => w.user_id === uid));
+        }
+        if (opts.method === "POST") {
+          const row = { id: savedWebsites.length + 1, created_at: "2026-12-31T06:00:00Z", ...JSON.parse(opts.body) };
+          const idx = savedWebsites.findIndex((w) => w.user_id === row.user_id && w.store_key === row.store_key);
+          if (idx >= 0) savedWebsites[idx] = row;
+          else savedWebsites.push(row);
+          return jsonResponse([row]);
+        }
+        if (opts.method === "DELETE") {
+          const uid = u.includes("user_id=eq.u1") ? "u1" : "u2";
+          const idx = savedWebsites.findIndex((w) => w.user_id === uid && u.includes(encodeURIComponent(w.store_key)));
+          if (idx >= 0) savedWebsites.splice(idx, 1);
+          return jsonResponse([]);
+        }
+      }
+      if (u.includes("/rest/v1/verified_sellers")) {
+        return jsonResponse([]);
+      }
+      if (u.includes("/rest/v1/store_reviews")) {
+        if (!opts.method || opts.method === "GET") {
+          return jsonResponse(storeReviews);
+        }
+        if (opts.method === "POST") {
+          const row = { id: storeReviews.length + 1, created_at: "2026-12-31T06:00:00Z", ...JSON.parse(opts.body) };
+          storeReviews.unshift(row);
+          return jsonResponse([row]);
+        }
+      }
+      throw new Error(`Unexpected fetch: ${u}`);
+    },
+    async () => {
+      // User 1 saves readings.com.pk to their account library
+      const saveRes = await storeHandler({
+        request: new Request("https://trust-lens-web.vercel.app/api/store", {
+          method: "POST",
+          headers: { Authorization: "Bearer tok_user1", "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "library_save",
+            key: "readings.com.pk",
+            label: "Readings Bookstore",
+            domain: "readings.com.pk",
+            url: "https://readings.com.pk",
+            score: 94,
+            status: "Low Caution"
+          })
+        }),
+        env: TEST_ENV
+      });
+      assert.equal(saveRes.status, 201);
+
+      // User 1 sees readings.com.pk; User 2 sees an empty library (strictly bound to each account!)
+      const libU1 = await (
+        await storeHandler({
+          request: new Request("https://trust-lens-web.vercel.app/api/store?action=library", {
+            headers: { Authorization: "Bearer tok_user1" }
+          }),
+          env: TEST_ENV
+        })
+      ).json();
+      const libU2 = await (
+        await storeHandler({
+          request: new Request("https://trust-lens-web.vercel.app/api/store?action=library", {
+            headers: { Authorization: "Bearer tok_user2" }
+          }),
+          env: TEST_ENV
+        })
+      ).json();
+      assert.equal(libU1.items.length, 1);
+      assert.equal(libU2.items.length, 0);
+
+      // User 1 & User 2 both post 1-star community warnings on shady-dropship.xyz
+      for (const tok of ["tok_user1", "tok_user2"]) {
+        const revRes = await storeHandler({
+          request: new Request("https://trust-lens-web.vercel.app/api/store", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "review",
+              target: "shady-dropship.xyz",
+              rating: 1,
+              comment: "Sent empty box and blocked WhatsApp."
+            })
+          }),
+          env: TEST_ENV
+        });
+        assert.equal(revRes.status, 201);
+      }
+
+      // Any shopper (even unauthenticated) looking up shady-dropship.xyz receives both community warnings + 1.0 avg
+      const pubLookup = await (
+        await storeHandler({
+          request: new Request("https://trust-lens-web.vercel.app/api/store?target=shady-dropship.xyz"),
+          env: TEST_ENV
+        })
+      ).json();
+      assert.equal(pubLookup.communityStats.count, 2);
+      assert.equal(pubLookup.communityStats.avgRating, 1);
+
+      // Scoring engine incorporates those community warnings into the Trust Report Evidence Cards
+      const report = buildTrustReport({
+        siteData: {
+          url: "https://shady-dropship.xyz",
+          isHttps: true,
+          domainAgeDays: 400,
+          pageFetched: true,
+          policies: {
+            hasContact: true,
+            hasReturnPolicy: true,
+            hasPhysicalAddress: true,
+            hasPrivacyPolicy: true,
+            hasShippingPolicy: true
+          },
+          community: pubLookup.communityStats
+        },
+        productData: { title: "Watch" },
+        reviews: []
+      });
+      assert.ok(report.evidenceCards.some((c) => c.ruleCode === "COMMUNITY_WARNINGS"));
+    }
+  );
 });

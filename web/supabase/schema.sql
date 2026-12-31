@@ -230,6 +230,44 @@ alter table public.verified_sellers enable row level security;
 create policy "Public view approved sellers" on public.verified_sellers
   for select using (status = 'approved');
 
+-- 14. Community Store Reviews (shared across Extension & Web to help all shoppers)
+create table if not exists public.store_reviews (
+  id bigint generated always as identity primary key,
+  user_id uuid references public.profiles(id) on delete set null,
+  store_key text not null,
+  domain text,
+  author_name text not null,
+  rating integer not null check (rating between 1 and 5),
+  comment text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_store_reviews_key on public.store_reviews(store_key);
+
+alter table public.store_reviews enable row level security;
+create policy "Public read community store reviews" on public.store_reviews
+  for select using (true);
+create policy "Authenticated users post store reviews" on public.store_reviews
+  for insert with check (auth.uid() = user_id);
+
+-- 15. Account-Bound Saved Website Library (synced across Extension & Web Dashboard)
+create table if not exists public.saved_websites (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  store_key text not null,
+  label text not null,
+  domain text,
+  url text,
+  score integer check (score between 0 and 100),
+  status text,
+  created_at timestamptz not null default now(),
+  unique (user_id, store_key)
+);
+
+alter table public.saved_websites enable row level security;
+create policy "Users manage own saved websites" on public.saved_websites
+  for all using (auth.uid() = user_id);
+
 -- Public storage bucket for JazzCash/Easypaisa payment screenshots
 insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', true)
