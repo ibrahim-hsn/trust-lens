@@ -6,6 +6,7 @@
   <title>Website &amp; Store Trust Scanner — TrustLens</title>
   <meta name="description" content="Scan any online store or product URL for domain age (RDAP), HTTPS, return &amp; shipping policies, pricing red flags, and fake review patterns with TrustLens." />
   <meta name="keywords" content="website trust checker, scam website checker, fake review detector, online store legitimacy, RDAP domain age, TrustLens" />
+  <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://trust-lens-web.vercel.app/scan.html" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:title" content="Website &amp; Store Trust Scanner — TrustLens" />
@@ -14,9 +15,12 @@
   <meta property="og:url" content="https://trust-lens-web.vercel.app/scan.html" />
   <meta property="og:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Website &amp; Store Trust Scanner — TrustLens" />
+  <meta name="twitter:description" content="Paste any product or store URL to get an instant, evidence-backed Trust Report." />
+  <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -26,59 +30,71 @@
 
   <main>
     <div class="container" style="max-width: 780px;">
-      <span class="eyebrow">Instant Deterministic Scan</span>
-      <h1>Check any <span class="gradient-text">website or store</span></h1>
-      <p style="margin-top: 0.65rem;">
-        Paste a store or product link below. TrustLens checks domain registration age (RDAP), HTTPS, return/shipping/privacy policies, and pricing signals automatically.
-      </p>
+      <div class="page-header">
+        <span class="eyebrow">Store &amp; Review Scanner</span>
+        <h1>Start a new investigation</h1>
+        <p>Enter a store or product link to evaluate domain age, security, policies, pricing signals, and optional customer reviews.</p>
+      </div>
 
       <div id="scan-alert" class="alert hidden" role="status" aria-live="polite"></div>
 
-      <form id="scan-form" class="folio folio-glow" style="margin-top: 1.35rem;">
+      <form id="scan-form" class="folio">
         <div class="field">
-          <label for="scan-url">Website or Product URL</label>
-          <input type="url" id="scan-url" placeholder="https://example-shop.com" required autocomplete="url" />
-          <span class="field-hint">No login needed for unlimited rule-based scans.</span>
+          <label for="scan-url">Store or Product URL</label>
+          <div class="scanner-bar">
+            <input type="url" id="scan-url" placeholder="https://example-shop.com/products/item" required autocomplete="url" />
+            <button type="submit" class="btn btn-primary" id="btn-run-scan">Run Investigation</button>
+          </div>
+          <span class="field-hint">Checks HTTPS, hostname structure, ICANN RDAP registration date, and visible store policies.</span>
         </div>
 
-        <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:1rem;">
-          <button type="submit" class="btn btn-primary" id="btn-run-scan">Generate Trust Report</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-scam">Try Suspicious Demo</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-legit">Try Legitimate Demo</button>
-          <span id="scan-progress" style="font-size:0.9rem;color:var(--ink-muted);" aria-live="polite"></span>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+          <span style="font-size:0.8125rem;color:var(--ink-muted);margin-right:0.25rem;">Load sample:</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-scam">Suspicious Store Sample</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-legit">Established Store Sample</button>
         </div>
 
-        <details style="margin-top: 1.35rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
-          <summary style="cursor:pointer; font-weight:600; color:var(--accent); font-size:0.94rem;">
-            + Optional: Add customer reviews (paste / CSV) or product details
+        <div id="scan-status-panel" class="hidden" style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border-subtle);" aria-live="polite">
+          <div id="scan-progress" style="font-size:0.875rem;font-weight:600;color:var(--ink-primary);"></div>
+          <div class="scan-steps">
+            <span class="scan-step-pill" id="step-pill-1">1. RDAP &amp; Storefront Fetch</span>
+            <span class="scan-step-pill" id="step-pill-2">2. 4-Pillar Rule Scoring</span>
+            <span class="scan-step-pill" id="step-pill-3">3. Building Evidence Report</span>
+          </div>
+        </div>
+
+        <details id="optional-details" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+          <summary style="cursor:pointer; font-weight:600; color:var(--ink-primary); font-size:0.9rem;">
+            Optional: Include customer reviews (CSV or paste) &amp; listing details
           </summary>
 
           <div style="margin-top: 1rem;">
             <div class="grid-2">
               <div class="field">
-                <label for="scan-title">Product Name</label>
-                <input type="text" id="scan-title" placeholder="Auto-detected if left blank" />
+                <label for="scan-title">Product Title</label>
+                <input type="text" id="scan-title" placeholder="Auto-detected from page when blank" />
               </div>
               <div class="field">
-                <label for="scan-discount">Claimed Discount %</label>
+                <label for="scan-discount">Advertised Discount (%)</label>
                 <input type="number" id="scan-discount" min="0" max="99" placeholder="e.g. 85" />
               </div>
             </div>
 
             <div class="field">
-              <label for="scan-desc">Product Description / Promo Banner Copy</label>
-              <textarea id="scan-desc" style="min-height:76px;" placeholder="Optional urgency banner or description"></textarea>
+              <label for="scan-desc">Listing Description or Urgency Copy</label>
+              <textarea id="scan-desc" style="min-height:74px;" placeholder="Optional listing text or promo banner (e.g. 'Only 3 left! Sale ends in 04:10')"></textarea>
             </div>
 
             <div class="field">
-              <label for="scan-csv">Upload Reviews CSV</label>
+              <label for="scan-csv">Upload Customer Reviews CSV</label>
               <input type="file" id="scan-csv" accept=".csv,text/csv" />
-              <span class="field-hint">Columns: <code>rating,date,author,text</code></span>
+              <span class="field-hint">Supported columns: <code>rating,date,author,text</code></span>
             </div>
 
             <div class="field" style="margin-bottom:0;">
               <label for="scan-reviews">Or Paste Reviews (one per line)</label>
               <textarea id="scan-reviews" placeholder="5 | 2026-12-10 | Warm cotton hoodie, neat stitching and true to size."></textarea>
+              <span class="field-hint">Format: <code>rating | YYYY-MM-DD | review text</code> or plain text lines.</span>
             </div>
           </div>
         </details>

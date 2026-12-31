@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,43 +7,41 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true">
-    <span class="orb orb-1"></span>
-    <span class="orb orb-2"></span>
-    <span class="orb orb-3"></span>
-  </div>
-
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="logo-shell">
-          <img src="icons/icon48.png" alt="TrustLens" class="logo" />
+        <div class="logo-shell" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <circle cx="28" cy="28" r="15" stroke="#ffffff" stroke-width="5.5"></circle>
+            <line x1="39.5" y1="39.5" x2="52" y2="52" stroke="#ffffff" stroke-width="6" stroke-linecap="round"></line>
+            <path d="M21.5 28.5l4.8 4.8 9.2-9.8" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
         </div>
         <div>
           <h1>TrustLens</h1>
-          <p class="tagline">Check before you buy</p>
+          <p class="tagline">Store &amp; review verification</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <a id="plan-pill" href="#" target="_blank" rel="noopener noreferrer" class="plan-pill hidden" title="Account Plan">FREE</a>
-        <button id="btn-theme" class="icon-btn" title="Toggle Light / Dark Glass" aria-label="Toggle theme">
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <a id="plan-pill" href="#" target="_blank" rel="noopener noreferrer" class="plan-pill hidden" title="Subscription status">FREE</a>
+        <button id="btn-theme" class="icon-btn" title="Toggle light or dark theme" aria-label="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
           </svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
           </svg>
         </button>
-        <button id="btn-open-settings" class="icon-btn" title="Account &amp; Settings" aria-label="Open settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-open-settings" class="icon-btn" title="Account &amp; settings" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
             <circle cx="12" cy="12" r="3"></circle>
           </svg>
@@ -51,55 +49,74 @@
       </div>
     </header>
 
-    <!-- ACCOUNT GATE (REQUIRED BEFORE USING EXTENSION) -->
+    <!-- ACCOUNT GATE -->
     <section id="auth-gate" class="auth-gate hidden">
-      <div class="glass-card">
+      <div class="card">
         <div class="auth-tabs">
-          <button id="gate-tab-login" type="button" class="btn btn-primary btn-pill">Log In</button>
-          <button id="gate-tab-signup" type="button" class="btn btn-glass btn-pill">Create Account</button>
+          <button id="gate-tab-login" type="button" class="auth-seg active">Sign In</button>
+          <button id="gate-tab-signup" type="button" class="auth-seg">Create Account</button>
         </div>
-        <h2 id="gate-title" style="font-size: 16px; margin-bottom: 4px;">Sign in to TrustLens</h2>
-        <p class="body-copy">Create a free account (5 checks/day) or upgrade to Premium for Rs. 200/month.</p>
 
-        <form id="gate-form" class="auth-form">
-          <div id="gate-name-wrap" class="field hidden">
-            <label for="gate-name">Full Name</label>
-            <input type="text" id="gate-name" placeholder="Ali Hassan" />
+        <div id="gate-form-wrap">
+          <h2 id="gate-title" class="section-title">Sign in to TrustLens</h2>
+          <p class="body-copy">Sync your account across the TrustLens web app and Chrome extension.</p>
+
+          <form id="gate-form" class="auth-form">
+            <div id="gate-name-wrap" class="field hidden">
+              <label for="gate-name">Full name</label>
+              <input type="text" id="gate-name" placeholder="Ibrahim Hassan" />
+            </div>
+            <div class="field">
+              <label for="gate-email">Email address</label>
+              <input type="email" id="gate-email" placeholder="you@example.com" required />
+            </div>
+            <div class="field">
+              <label for="gate-pass">Password</label>
+              <input type="password" id="gate-pass" placeholder="Minimum 6 characters" minlength="6" required />
+            </div>
+            <button id="gate-submit" type="submit" class="btn btn-primary full-w">Sign In</button>
+            <p id="gate-status" class="save-msg"></p>
+          </form>
+
+          <div id="gate-resend-wrap" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border-subtle);">
+            <button id="btn-gate-resend" type="button" class="btn btn-secondary full-w">Resend Verification Email</button>
           </div>
-          <div class="field">
-            <label for="gate-email">Email</label>
-            <input type="email" id="gate-email" placeholder="you@example.com" required />
+        </div>
+
+        <!-- Email Verification Pending State -->
+        <div id="gate-verify-pending" class="hidden">
+          <h2 class="section-title">Verify your email address</h2>
+          <p class="body-copy">
+            We sent a confirmation link to <strong id="gate-pending-email" class="mono"></strong>. Click the link in your inbox, then return here and sign in.
+          </p>
+          <div class="btn-pair">
+            <button id="btn-pending-resend" type="button" class="btn btn-secondary">Resend Email</button>
+            <button id="btn-pending-back" type="button" class="btn btn-primary">Go to Sign In</button>
           </div>
-          <div class="field">
-            <label for="gate-pass">Password</label>
-            <input type="password" id="gate-pass" placeholder="Min 6 characters" minlength="6" required />
-          </div>
-          <button id="gate-submit" type="submit" class="btn btn-primary btn-pill full-w">Log In</button>
-          <p id="gate-status" class="save-msg"></p>
-        </form>
+          <p id="gate-pending-msg" class="save-msg"></p>
+        </div>
       </div>
     </section>
 
-    <!-- MAIN APP (VISIBLE WHEN LOGGED IN) -->
+    <!-- MAIN SHELL -->
     <div id="main-shell" class="hidden">
       <div class="nav-wrap">
-        <nav class="pill-nav" role="tablist">
-          <span class="pill-indicator" id="pill-indicator"></span>
+        <nav class="seg-nav" role="tablist">
           <button class="pill-tab active" data-tab="inspect" role="tab" aria-selected="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="7"></circle>
               <path d="m21 21-4.3-4.3"></path>
             </svg>
             Inspect
           </button>
           <button class="pill-tab" data-tab="library" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
             </svg>
             Library
           </button>
           <button class="pill-tab" data-tab="badge" role="tab" aria-selected="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
               <path d="m9 12 2 2 4-4"></path>
             </svg>
@@ -111,50 +128,52 @@
       <!-- VIEW 1: LIVE INSPECT -->
       <main id="view-inspect" class="view active">
         <div class="quick-bar">
-          <button id="btn-toggle-lookup" class="chip-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <button id="btn-toggle-lookup" class="chip-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
             </svg>
-            <span>Check @handle or link</span>
+            <span>Check domain / @handle</span>
           </button>
-          <button id="btn-save-site" class="chip-btn" title="Save website to your liked library">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
-            </svg>
-            <span>Save</span>
-          </button>
-          <button id="btn-rescan" class="chip-btn chip-accent" title="Run fresh scan">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-              <path d="M3 3v5h5"></path>
-              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
-              <path d="M16 16h5v5"></path>
-            </svg>
-            <span>Re-scan</span>
-          </button>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-save-site" class="chip-btn" type="button" title="Save store to your library">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
+              </svg>
+              <span>Save</span>
+            </button>
+            <button id="btn-rescan" class="chip-btn chip-accent" type="button" title="Run fresh scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                <path d="M16 16h5v5"></path>
+              </svg>
+              <span>Re-scan</span>
+            </button>
+          </div>
         </div>
 
-        <form id="quick-lookup-form" class="glass-card quick-form hidden">
+        <form id="quick-lookup-form" class="card quick-form hidden">
           <div class="input-row">
             <input
               type="text"
               id="quick-query"
-              placeholder="Type @instagram_handle or store.com..."
+              placeholder="Enter store.com or @instagram_handle..."
               autocomplete="off"
             />
-            <button type="submit" class="btn btn-primary btn-pill">Check</button>
+            <button type="submit" class="btn btn-primary">Check</button>
           </div>
         </form>
 
-        <div id="hero-card" class="glass-card hero-card">
+        <div id="hero-card" class="card hero-card">
           <div class="lens-ring-wrap" id="lens-ring-wrap" data-state="scanning">
             <svg class="lens-svg" viewBox="0 0 80 80">
               <circle class="ring-track" cx="40" cy="40" r="34"></circle>
               <circle class="ring-progress" cx="40" cy="40" r="34"></circle>
             </svg>
             <div class="lens-core">
-              <svg id="core-icon" class="core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <svg id="core-icon" class="core-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"></path>
                 <path d="m9 12 2 2 4-4"></path>
               </svg>
@@ -165,10 +184,10 @@
           <div class="hero-copy">
             <div class="pill-cluster">
               <span id="hero-status-pill" class="status-pill info">Inspecting...</span>
-              <span id="verified-db-pill" class="verified-pill hidden">TrustLens Verified</span>
+              <span id="verified-db-pill" class="verified-pill hidden">TrustLens Certified</span>
             </div>
             <h2 id="hero-title" class="hero-title">Reading store signals</h2>
-            <p id="hero-sub" class="hero-sub">Checking seller, reviews &amp; account status</p>
+            <p id="hero-sub" class="hero-sub">Evaluating domain, seller &amp; review evidence</p>
           </div>
         </div>
 
@@ -178,112 +197,109 @@
 
       <!-- VIEW 2: SAVED WEBSITE LIBRARY -->
       <main id="view-library" class="view">
-        <div class="glass-card" style="margin-bottom: 10px;">
+        <div class="card" style="margin-bottom: 10px;">
           <div class="badge-top">
-            <h2 style="font-size: 15px;">Saved Website Library</h2>
+            <h2 class="section-title" style="margin:0;">Saved Store Library</h2>
             <span id="library-count" class="mono-tag">0 SAVED</span>
           </div>
-          <p class="body-copy">Stores you visited, trusted, and saved for quick access.</p>
+          <p class="body-copy" style="margin-bottom:0;">Stores you bookmarked for repeat visits and quick re-verification.</p>
         </div>
         <div id="library-list" class="results-stack"></div>
       </main>
 
-      <!-- VIEW 3: PLANS, RS. 200 UPGRADE & SELLER BADGE -->
+      <!-- VIEW 3: PLANS & MERCHANT CERTIFICATION -->
       <main id="view-badge" class="view">
-        <div class="glass-card badge-hero">
+        <div class="card">
           <div class="badge-top">
             <span id="tab-plan-chip" class="verified-pill">FREE PLAN</span>
             <span class="mono-tag">PKR 200 / MO</span>
           </div>
-          <h2>Upgrade to TrustLens Premium</h2>
+          <h2 class="section-title">TrustLens Premium</h2>
           <p class="body-copy">
-            Get <strong>unlimited checks</strong>, live Trustpilot &amp; Reddit web reputation search, and AI visual product inspection.
-          </p>
-          <p class="body-copy">
-            Send <strong>Rs. 200</strong> via JazzCash / Easypaisa / NayaPay / SadaPay to <strong>03391221222</strong>, then submit your screenshot on our dashboard—activated within 1 hour.
+            Unlock <strong>unlimited daily inspections</strong>, grounded web reputation checks, and full Trust Passport report history.
           </p>
           <div class="btn-pair">
-            <a id="link-upgrade" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-pill">
-              Pay Rs. 200 &amp; Upload SS
+            <a id="link-upgrade" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Upgrade Plan
             </a>
-            <button id="btn-refresh-plan" type="button" class="btn btn-glass btn-pill">
+            <button id="btn-refresh-plan" type="button" class="btn btn-secondary">
               Refresh Status
             </button>
           </div>
         </div>
 
-        <div class="glass-card info-list-card">
-          <h3>TrustLens Plans &amp; Seller Audits</h3>
+        <div class="card">
+          <h3 class="section-title" style="font-size:13.5px;">Plans &amp; Merchant Certification</h3>
           <div class="tier-row">
             <div>
-              <strong>Free Account</strong>
-              <p class="body-copy">5 AI + local store inspections per day.</p>
+              <strong>Free Plan</strong>
+              <p class="body-copy">3 cloud/AI checks per day + unlimited web scanner.</p>
             </div>
             <span class="price-tag">PKR 0</span>
           </div>
           <div class="tier-row">
             <div>
-              <strong>Premium Shopper</strong>
-              <p class="body-copy">Unlimited checks + live web reputation &amp; photo AI.</p>
+              <strong>Premium Plan</strong>
+              <p class="body-copy">Unlimited checks via Stripe or JazzCash/Easypaisa.</p>
             </div>
             <span class="price-tag">PKR 200/mo</span>
           </div>
           <div class="tier-row">
             <div>
-              <strong>Verified Seller Audit</strong>
-              <p class="body-copy">90-day verified seller badge on the TrustLens website.</p>
+              <strong>Certified Seller Audit</strong>
+              <p class="body-copy">90-day verified merchant &amp; 2× protection badge.</p>
             </div>
-            <span class="price-tag">PKR 1,500–3,000</span>
+            <span class="price-tag">PKR 1,500+</span>
           </div>
           <div class="btn-pair" style="margin-top: 10px;">
-            <a id="link-portal" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-pill">
-              Open Website
+            <a id="link-portal" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+              Web Dashboard
             </a>
-            <a id="link-seller-apply" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-pill">
-              Seller Audit Form
+            <a id="link-seller-apply" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+              Seller Audit
             </a>
           </div>
         </div>
       </main>
     </div>
 
-    <!-- SLIDE-OVER ACCOUNT & SETTINGS SHEET -->
+    <!-- SETTINGS SHEET -->
     <aside id="settings-sheet" class="settings-sheet" aria-hidden="true">
       <div class="sheet-header">
         <h2>Account &amp; Settings</h2>
-        <button id="btn-close-settings" class="icon-btn" aria-label="Close settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-close-settings" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
         </button>
       </div>
 
       <div class="sheet-body">
-        <div id="account-card" class="glass-card hidden">
-          <h3>Signed In Account</h3>
-          <p id="cfg-user-email" class="body-copy"></p>
+        <div id="account-card" class="card hidden">
+          <h3 class="section-title" style="font-size:13.5px;">Signed-In Account</h3>
+          <p id="cfg-user-email" class="body-copy mono" style="font-size:12px;margin-bottom:4px;"></p>
           <p id="cfg-user-plan" class="body-copy"></p>
           <div class="btn-pair">
-            <button id="btn-cfg-refresh" type="button" class="btn btn-primary btn-pill">Refresh Plan</button>
-            <button id="btn-cfg-logout" type="button" class="btn btn-glass btn-pill">Log Out</button>
+            <button id="btn-cfg-refresh" type="button" class="btn btn-primary">Refresh Plan</button>
+            <button id="btn-cfg-logout" type="button" class="btn btn-secondary">Sign Out</button>
           </div>
         </div>
 
-        <div class="glass-card">
-          <h3>Backend Connection (Dev Override)</h3>
-          <p class="body-copy">Leave blank to use trust-lens-web.vercel.app, or paste a custom URL to test.</p>
+        <div class="card">
+          <h3 class="section-title" style="font-size:13.5px;">API Endpoint Override</h3>
+          <p class="body-copy">Leave blank to use the production service (<span class="mono">trust-lens-web.vercel.app</span>).</p>
           <div class="field">
-            <label for="cfg-api-base">Backend Website URL</label>
+            <label for="cfg-api-base">Custom Backend URL</label>
             <input type="url" id="cfg-api-base" placeholder="https://trust-lens-web.vercel.app" />
           </div>
-          <button id="btn-save-settings" class="btn btn-primary btn-pill full-w">Save URL</button>
+          <button id="btn-save-settings" type="button" class="btn btn-primary full-w">Save Endpoint</button>
           <p id="settings-status" class="save-msg"></p>
         </div>
       </div>
     </aside>
 
     <footer class="footer">
-      <span>Signals &amp; live web references only — verify before paying.</span>
+      <span>Evidence-based risk signals — verify terms before paying.</span>
     </footer>
   </div>
 

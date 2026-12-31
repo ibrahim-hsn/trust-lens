@@ -1,9 +1,9 @@
-import { json, getAuthenticatedProfile } from "./_lib/supabase.js";
+import { json, getAuthenticatedProfile, normalizeGeminiModel } from "./_lib/supabase.js";
 
 /**
  * Optional Gemini plain-English explanation.
  * Strictly explains the rule-based report; never decides or alters the score.
- * Requires a signed-in account so the Gemini API key cannot be abused anonymously.
+ * Requires a verified signed-in account so the Gemini API key cannot be abused anonymously.
  */
 export async function onRequest(context) {
   const { request, env } = context;
@@ -13,8 +13,15 @@ export async function onRequest(context) {
   const auth = await getAuthenticatedProfile(request, env);
   if (auth.error) {
     return json(
-      { ok: false, error: "Sign in to generate an AI plain-English summary. Rule-based scans remain unlimited." },
-      401
+      {
+        ok: false,
+        code: auth.code,
+        error:
+          auth.code === "EMAIL_NOT_VERIFIED"
+            ? auth.error
+            : "Sign in with a verified account to generate an AI summary. Rule-based scans remain unlimited."
+      },
+      auth.status || 401
     );
   }
 
@@ -25,7 +32,7 @@ export async function onRequest(context) {
 
   try {
     const body = await request.json().catch(() => ({}));
-    const model = String(env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+    const model = normalizeGeminiModel(env.GEMINI_MODEL);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -47,7 +54,17 @@ Data: ${JSON.stringify(body)}`;
       })
     });
 
-    if (!res.ok) return json({ ok: false, error: `Gemini returned HTTP ${res.status}` }, 502);
+    if (res.status === 429) {
+      return json(
+        {
+          ok: false,
+          code: "UPSTREAM_QUOTA_EXCEEDED",
+          error: "AI summary quota is temporarily busy. Please wait 60 seconds and try again — your rule-based Trust Score above is unaffected."
+        },
+        429
+      );
+    }
+    if (!res.ok) return json({ ok: false, error: `AI service returned HTTP ${res.status}.` }, 502);
     const data = await res.json();
     const explanation = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
     return json({ ok: true, explanation: explanation || "No summary returned." });

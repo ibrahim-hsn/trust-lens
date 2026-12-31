@@ -15,7 +15,7 @@ export async function onRequest(context) {
 
     if (request.method === "GET") {
       const auth = await getAuthenticatedProfile(request, env);
-      if (auth.error) return json({ ok: false, error: auth.error }, auth.status);
+      if (auth.error) return json({ ok: false, code: auth.code, error: auth.error }, auth.status);
 
       const singleId = url.searchParams.get("id");
       if (singleId) {
@@ -64,7 +64,7 @@ export async function onRequest(context) {
     }
 
     const auth = await getAuthenticatedProfile(request, env);
-    if (auth.error) return json({ ok: false, error: auth.error }, auth.status);
+    if (auth.error) return json({ ok: false, code: auth.code, error: auth.error }, auth.status);
 
     const { user, profile } = auth;
     if (profile.plan !== "premium" && (profile.daily_scans_used || 0) >= FREE_DAILY_LIMIT) {

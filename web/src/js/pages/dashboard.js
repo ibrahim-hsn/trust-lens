@@ -1,10 +1,57 @@
 import { initShell } from "../core/nav.js";
 import { apiRequest, getLocalReports } from "../core/api.js";
+import { getProfile, refreshProfile } from "../core/auth.js";
 import { el, clear, formatDate } from "../core/dom.js";
 
 initShell("dashboard");
 
 let reports = [];
+
+function renderAccountOverview(profile) {
+  const box = document.getElementById("account-overview");
+  if (!box) return;
+  clear(box);
+
+  if (!profile) {
+    box.appendChild(
+      el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;" }, [
+        el("div", {}, [
+          el("strong", { text: "Guest Workspace (Local Browser Storage)" }),
+          el("p", {
+            style: "margin:0.2rem 0 0;font-size:0.86rem;",
+            text: "Sign in to sync your saved reports across devices and the TrustLens Chrome extension."
+          })
+        ]),
+        el("div", { style: "display:flex;gap:0.5rem;" }, [
+          el("a", { href: "/login.html", class: "btn btn-secondary btn-sm", text: "Sign In" }),
+          el("a", { href: "/signup.html", class: "btn btn-primary btn-sm", text: "Create Account" })
+        ])
+      ])
+    );
+    return;
+  }
+
+  const isPremium = profile.plan === "premium";
+  const quotaText = isPremium
+    ? `Unlimited saved scans & extension checks${profile.premium_expires_at ? ` · Active until ${String(profile.premium_expires_at).slice(0, 10)}` : ""}`
+    : `${profile.scans_remaining ?? profile.daily_limit ?? 3} of ${profile.daily_limit ?? 3} daily cloud-synced scans remaining today`;
+
+  box.appendChild(
+    el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;" }, [
+      el("div", {}, [
+        el("div", { style: "display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;" }, [
+          el("strong", { text: profile.full_name || profile.email }),
+          el("span", { class: `stamp ${isPremium ? "stamp-ok" : "stamp-neutral"}`, text: isPremium ? "Premium" : "Free Plan" }),
+          el("span", { class: "mono", style: "font-size:0.82rem;color:var(--ink-muted);", text: profile.email })
+        ]),
+        el("p", { style: "margin:0.25rem 0 0;font-size:0.86rem;", text: quotaText })
+      ]),
+      !isPremium
+        ? el("a", { href: "/pricing.html", class: "btn btn-secondary btn-sm", text: "Upgrade to Premium" })
+        : el("a", { href: "/pricing.html", class: "btn btn-ghost btn-sm", text: "Manage Plan" })
+    ])
+  );
+}
 
 async function fetchReports() {
   const local = getLocalReports();
@@ -34,8 +81,8 @@ function renderTable() {
   if (!reports.length) {
     wrap.appendChild(
       el("div", { style: "padding:1.5rem;" }, [
-        el("p", { style: "margin-bottom:0.75rem;", text: "You have no saved Trust Reports yet." }),
-        el("a", { href: "/scan.html", class: "btn btn-primary btn-sm", text: "Run Your First Scan" })
+        el("p", { style: "margin-bottom:0.75rem;", text: "No saved investigations yet." }),
+        el("a", { href: "/scan.html", class: "btn btn-primary btn-sm", text: "Run Your First Investigation" })
       ])
     );
     return;
@@ -48,16 +95,16 @@ function renderTable() {
       el("tr", {}, [
         el("td", {}, [
           el("strong", { text: item.productTitle || item.domain }),
-          el("div", { class: "mono", style: "font-size:0.8rem;color:var(--ink-muted);", text: item.domain || item.url })
+          el("div", { class: "mono", style: "font-size:0.78rem;color:var(--ink-muted);", text: item.domain || item.url })
         ]),
-        el("td", { class: "mono", text: `${rep.overallScore}/100` }),
+        el("td", { class: "mono", style: "font-weight:600;", text: `${rep.overallScore}/100` }),
         el("td", {}, [el("span", { class: `stamp ${bandClass(rep.cautionBand)}`, text: rep.cautionBand })]),
-        el("td", { class: "mono", text: formatDate(item.createdAt) }),
+        el("td", { class: "mono", style: "font-size:0.84rem;color:var(--ink-muted);", text: formatDate(item.createdAt) }),
         el("td", {}, [
           el("a", {
             href: `/report.html?id=${encodeURIComponent(item.id)}`,
             class: "btn btn-secondary btn-sm",
-            text: "Open Report"
+            text: "View Report"
           })
         ])
       ])
@@ -67,11 +114,11 @@ function renderTable() {
   const table = el("table", {}, [
     el("thead", {}, [
       el("tr", {}, [
-        el("th", { text: "Listing / Store" }),
+        el("th", { text: "Store / Listing" }),
         el("th", { text: "Score" }),
-        el("th", { text: "Caution Band" }),
+        el("th", { text: "Assessment" }),
         el("th", { text: "Date" }),
-        el("th", { text: "Action" })
+        el("th", { text: "Report" })
       ])
     ]),
     tbody
@@ -100,7 +147,7 @@ document.getElementById("compare-form").addEventListener("submit", (e) => {
   if (reports.length < 2) {
     out.classList.remove("hidden");
     clear(out);
-    out.appendChild(el("p", { style: "padding:1rem;margin:0;", text: "Run at least two scans to compare sellers side-by-side." }));
+    out.appendChild(el("p", { style: "padding:1rem;margin:0;", text: "Save at least two reports to compare sellers side-by-side." }));
     return;
   }
 
@@ -110,11 +157,11 @@ document.getElementById("compare-form").addEventListener("submit", (e) => {
   const rows = [
     ["Overall Trust Score", `${a.report.overallScore}/100 (${a.report.cautionBand})`, `${b.report.overallScore}/100 (${b.report.cautionBand})`],
     ["Website Trust", `${a.report.categories.website}/100`, `${b.report.categories.website}/100`],
-    ["Product Trust", `${a.report.categories.product}/100`, `${b.report.categories.product}/100`],
     ["Review Trust", `${a.report.categories.review}/100`, `${b.report.categories.review}/100`],
+    ["Product Trust", `${a.report.categories.product}/100`, `${b.report.categories.product}/100`],
     ["Transparency", `${a.report.categories.transparency}/100`, `${b.report.categories.transparency}/100`],
     ["Confidence", a.report.confidence, b.report.confidence],
-    ["Scam Bingo Hits", `${a.report.bingo.hitCount} / 7`, `${b.report.bingo.hitCount} / 7`]
+    ["Risk Patterns Triggered", `${a.report.bingo.hitCount} / 7`, `${b.report.bingo.hitCount} / 7`]
   ];
 
   clear(out);
@@ -123,7 +170,7 @@ document.getElementById("compare-form").addEventListener("submit", (e) => {
     el("table", {}, [
       el("thead", {}, [
         el("tr", {}, [
-          el("th", { text: "Metric" }),
+          el("th", { text: "Pillar / Metric" }),
           el("th", { text: a.productTitle || a.domain }),
           el("th", { text: b.productTitle || b.domain })
         ])
@@ -143,6 +190,10 @@ document.getElementById("compare-form").addEventListener("submit", (e) => {
   );
 });
 
+renderAccountOverview(getProfile());
+refreshProfile().then((fresh) => {
+  if (fresh) renderAccountOverview(fresh);
+});
 await fetchReports();
 renderTable();
 populateSelectors();

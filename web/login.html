@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -29,26 +29,62 @@
   <header class="site-header" data-shell-header></header>
 
   <main>
-    <div class="container" style="max-width: 480px;">
+    <div class="container" style="max-width: 440px;">
       <section class="folio">
-        <h1 style="font-size:2rem;margin-bottom:0.5rem;">Log in to TrustLens</h1>
-        <p style="font-size:0.95rem;">Access your saved Trust Passport reports, comparisons, and subscription.</p>
+        <h1 style="font-size:1.5rem;margin-bottom:0.35rem;">Sign in to TrustLens</h1>
+        <p style="font-size:0.9rem;margin-bottom:1.25rem;">Access your saved Trust Passport reports, comparisons, and subscription.</p>
+
+        <div id="auth-banner" class="alert hidden" role="status" aria-live="polite"></div>
 
         <form id="auth-page-form">
           <div class="field">
-            <label for="auth-email">Email Address</label>
-            <input type="email" id="auth-email" required placeholder="you@university.edu.pk" />
+            <label for="auth-email">Email address</label>
+            <input type="email" id="auth-email" required autocomplete="email" placeholder="you@example.com" />
           </div>
           <div class="field">
-            <label for="auth-password">Password</label>
-            <input type="password" id="auth-password" minlength="6" required placeholder="Minimum 6 characters" />
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <label for="auth-password">Password</label>
+              <a href="#reset" id="btn-forgot-toggle" style="font-size:0.8rem;font-weight:500;">Forgot password?</a>
+            </div>
+            <input type="password" id="auth-password" minlength="6" required autocomplete="current-password" placeholder="Minimum 6 characters" />
           </div>
-          <button type="submit" class="btn btn-primary" id="auth-submit">Log In</button>
-          <p id="auth-msg" style="margin:0.75rem 0 0;font-size:0.9rem;color:var(--danger);"></p>
+          <button type="submit" class="btn btn-primary btn-block" id="auth-submit">Sign In</button>
+          <p id="auth-msg" style="margin:0.7rem 0 0;font-size:0.875rem;color:var(--danger);" role="alert"></p>
         </form>
 
-        <p style="margin-top:1.25rem;margin-bottom:0;font-size:0.92rem;">
-          New to TrustLens? <a href="/signup.html">Create a free account</a>.
+        <div id="resend-inline-wrap" class="hidden" style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border-subtle);">
+          <p style="font-size:0.85rem;margin-bottom:0.5rem;">Need a fresh confirmation link?</p>
+          <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-resend-inline">Resend Verification Email</button>
+        </div>
+
+        <!-- Password Reset Request Form -->
+        <div id="password-reset-panel" class="hidden">
+          <form id="reset-request-form">
+            <div class="field">
+              <label for="reset-email">Account email address</label>
+              <input type="email" id="reset-email" required placeholder="you@example.com" />
+              <span class="field-hint">We will send a password reset link to your inbox.</span>
+            </div>
+            <div style="display:flex;gap:0.5rem;">
+              <button type="submit" class="btn btn-primary" id="btn-send-reset" style="flex:1;">Send Reset Link</button>
+              <button type="button" class="btn btn-secondary" id="btn-cancel-reset">Back</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Recovery Callback: Set New Password -->
+        <div id="new-password-panel" class="hidden">
+          <form id="new-password-form">
+            <div class="field">
+              <label for="new-password-input">New password</label>
+              <input type="password" id="new-password-input" minlength="6" required placeholder="Minimum 6 characters" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-save-new-pass">Update Password</button>
+          </form>
+        </div>
+
+        <p id="auth-switch-copy" style="margin-top:1.25rem;margin-bottom:0;font-size:0.875rem;text-align:center;">
+          New to TrustLens? <a href="/signup.html" style="font-weight:600;">Create a free account</a>
         </p>
       </section>
     </div>
