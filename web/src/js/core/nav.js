@@ -16,7 +16,8 @@ export async function initShell(activePage) {
       { href: "/dashboard.html", id: "dashboard", label: "Passport" },
       { href: "/detective.html", id: "detective", label: "Detective" },
       { href: "/methodology.html", id: "methodology", label: "Methodology" },
-      { href: "/pricing.html", id: "pricing", label: "Pricing" }
+      { href: "/pricing.html", id: "pricing", label: "Pricing" },
+      { href: "/extension.html", id: "extension", label: "Extension" }
     ];
 
     const profile = getProfile();
@@ -113,6 +114,7 @@ export async function initShell(activePage) {
         </div>
         <nav class="footer-links" aria-label="Footer">
           <a href="/scan.html">Scanner</a>
+          <a href="/extension.html">Download Extension</a>
           <a href="/methodology.html">Methodology</a>
           <a href="/pricing.html#seller-audit">Seller Certification</a>
           <a href="/contact.html">Contact</a>
