@@ -358,9 +358,28 @@ window.TrustLensAnalyzer = (() => {
       }
     }
 
-    // 5. Verified Registry Bonus & Optional AI Deterministic Flags
+    // 5. Verified Registry Bonus, Community Shopper Feedback & AI Signals
     if (options.verifiedSeller) {
       score += 15;
+    }
+    if (options.communityStats && options.communityStats.count > 0) {
+      const { count, avgRating } = options.communityStats;
+      if (avgRating <= 2.4) {
+        warnCount++;
+        score -= 15;
+        findings.unshift({
+          level: "warn",
+          title: `Community Warning (${avgRating}/5 from ${count} shopper${count > 1 ? "s" : ""})`,
+          detail: "Other TrustLens users reported negative delivery or quality experiences with this seller."
+        });
+      } else if (avgRating >= 4.0 && count >= 2) {
+        score += 8;
+        findings.unshift({
+          level: "ok",
+          title: `Positive Community Rating (${avgRating}/5 from ${count} shoppers)`,
+          detail: "Verified TrustLens shoppers reported positive orders from this seller."
+        });
+      }
     }
     if (options.webComplaintsFound) {
       warnCount++;

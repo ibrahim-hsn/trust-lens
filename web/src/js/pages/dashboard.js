@@ -1,6 +1,6 @@
 import { initShell } from "../core/nav.js";
 import { apiRequest, getLocalReports } from "../core/api.js";
-import { getProfile, refreshProfile } from "../core/auth.js";
+import { getProfile, isLoggedIn, refreshProfile } from "../core/auth.js";
 import { el, clear, formatDate } from "../core/dom.js";
 
 initShell("dashboard");
@@ -197,3 +197,81 @@ refreshProfile().then((fresh) => {
 await fetchReports();
 renderTable();
 populateSelectors();
+
+async function loadAccountLibrary() {
+  const wrap = document.getElementById("web-library-list");
+  if (!wrap) return;
+  clear(wrap);
+
+  if (!isLoggedIn()) {
+    wrap.appendChild(
+      el("div", { style: "padding:1.25rem;" }, [
+        el("p", { style: "margin:0;", text: "Sign in to view your synced Saved Website Library across the web app and Chrome extension." })
+      ])
+    );
+    return;
+  }
+
+  const res = await apiRequest("/api/store?action=library");
+  const items = res.ok && Array.isArray(res.data?.items) ? res.data.items : [];
+
+  if (!items.length) {
+    wrap.appendChild(
+      el("div", { style: "padding:1.25rem;" }, [
+        el("p", { style: "margin:0;", text: "No bookmarked websites yet. Click Save in the Chrome extension or on any Trust Report." })
+      ])
+    );
+    return;
+  }
+
+  const tbody = el("tbody");
+  items.forEach((item) => {
+    const cls = item.score >= 75 ? "stamp-ok" : item.score >= 50 ? "stamp-warn" : "stamp-danger";
+    const removeBtn = el("button", {
+      type: "button",
+      class: "btn btn-ghost btn-sm",
+      text: "Remove",
+      onClick: async () => {
+        removeBtn.disabled = true;
+        await apiRequest("/api/store", { method: "POST", body: { action: "library_remove", key: item.key } });
+        await loadAccountLibrary();
+      }
+    });
+
+    tbody.appendChild(
+      el("tr", {}, [
+        el("td", {}, [
+          el("strong", { text: item.label }),
+          el("div", { class: "mono", style: "font-size:0.78rem;color:var(--ink-muted);", text: item.domain || item.url })
+        ]),
+        el("td", { class: "mono", style: "font-weight:600;", text: `${item.score}/100` }),
+        el("td", {}, [el("span", { class: `stamp ${cls}`, text: item.status })]),
+        el("td", { class: "mono", style: "font-size:0.84rem;color:var(--ink-muted);", text: item.savedAt }),
+        el("td", { style: "display:flex;gap:0.4rem;flex-wrap:wrap;" }, [
+          item.url
+            ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "btn btn-secondary btn-sm", text: "Visit" })
+            : null,
+          el("a", { href: `/scan.html?url=${encodeURIComponent(item.url || `https://${item.domain}`)}`, class: "btn btn-secondary btn-sm", text: "Re-scan" }),
+          removeBtn
+        ])
+      ])
+    );
+  });
+
+  wrap.appendChild(
+    el("table", {}, [
+      el("thead", {}, [
+        el("tr", {}, [
+          el("th", { text: "Store" }),
+          el("th", { text: "Score" }),
+          el("th", { text: "Status" }),
+          el("th", { text: "Saved" }),
+          el("th", { text: "Actions" })
+        ])
+      ]),
+      tbody
+    ])
+  );
+}
+
+loadAccountLibrary();

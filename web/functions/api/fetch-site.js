@@ -202,6 +202,32 @@ async function lookupCertifiedSeller(domain, env) {
   }
 }
 
+async function lookupCommunityStats(domain, env) {
+  if (!env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) return null;
+  try {
+    const res = await sbRest(env, "store_reviews", {
+      query: `store_key=eq.${encodeURIComponent(domain)}&order=created_at.desc&limit=25&select=author_name,rating,comment,created_at`
+    });
+    const rows = Array.isArray(res.data) ? res.data : [];
+    if (!rows.length) return { count: 0, avgRating: null, reviews: [] };
+    const avgRating = Number(
+      (rows.reduce((s, r) => s + (Number(r.rating) || 0), 0) / rows.length).toFixed(2)
+    );
+    return {
+      count: rows.length,
+      avgRating,
+      reviews: rows.slice(0, 6).map((r) => ({
+        author: r.author_name,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: String(r.created_at || "").slice(0, 10)
+      }))
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   if (request.method === "OPTIONS") return json({}, 204);
@@ -220,11 +246,12 @@ export async function onRequest(context) {
     }
 
     const domain = extractDomain(parsed.hostname);
-    const [rdap, safeFlagged, htmlInfo, certifiedSeller] = await Promise.all([
+    const [rdap, safeFlagged, htmlInfo, certifiedSeller, community] = await Promise.all([
       lookupRdap(domain),
       checkSafeBrowsing(parsed.href, env.GOOGLE_SAFE_BROWSING_KEY),
       inspectHtml(parsed),
-      lookupCertifiedSeller(domain, env)
+      lookupCertifiedSeller(domain, env),
+      lookupCommunityStats(domain, env)
     ]);
 
     return json({
@@ -239,7 +266,8 @@ export async function onRequest(context) {
         safeBrowsingFlagged: safeFlagged,
         pageFetched: htmlInfo.pageFetched,
         policies: htmlInfo.policies,
-        certifiedSeller
+        certifiedSeller,
+        community
       },
       productData: htmlInfo.productData
     });

@@ -249,6 +249,30 @@ export function evaluateWebsiteAndTransparency(siteData = {}) {
     });
   }
 
+  if (siteData.community && siteData.community.count > 0) {
+    const { count, avgRating } = siteData.community;
+    if (avgRating <= 2.4) {
+      websiteScore -= 15;
+      websiteSignals.push({
+        ruleCode: "COMMUNITY_WARNINGS",
+        category: "website",
+        severity: "danger",
+        pointsDelta: -15,
+        title: `Low TrustLens Shopper Rating (${avgRating}/5 across ${count} report${count > 1 ? "s" : ""})`,
+        evidence: "Verified TrustLens users reported negative delivery or authenticity experiences with this seller."
+      });
+    } else if (avgRating >= 4.0 && count >= 2) {
+      websiteSignals.push({
+        ruleCode: "COMMUNITY_POSITIVE",
+        category: "website",
+        severity: "ok",
+        pointsDelta: 0,
+        title: `Positive TrustLens Shopper Feedback (${avgRating}/5 across ${count} reviews)`,
+        evidence: "Multiple verified TrustLens community members reported positive experiences with this store."
+      });
+    }
+  }
+
   return {
     websiteScore: Math.max(0, Math.min(100, websiteScore)),
     transparencyScore: Math.max(0, Math.min(100, transparencyScore)),

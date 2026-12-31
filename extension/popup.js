@@ -376,24 +376,32 @@
       );
     }
 
-    // 4. Buyer Notes Drawer
+    // 4. Shared Community Shopper Reviews Drawer
     const userReviews = storeData?.reviews || [];
+    const avgLabel = storeData?.communityStats?.avgRating
+      ? ` · ${storeData.communityStats.avgRating}/5`
+      : "";
     stack.appendChild(
       createDrawer({
-        title: `Saved Notes (${userReviews.length})`,
-        dotState: userReviews.length ? "ok" : "info",
-        open: false,
+        title: `Community Reviews (${userReviews.length}${avgLabel})`,
+        dotState:
+          storeData?.communityStats?.avgRating && storeData.communityStats.avgRating <= 2.4
+            ? "warn"
+            : userReviews.length
+              ? "ok"
+              : "info",
+        open: userReviews.length > 0,
         buildBody: (body) => {
           const listWrap = el("div", "");
           if (userReviews.length === 0) {
             listWrap.appendChild(
-              el("p", "body-copy", `No buyer notes saved for ${targetLabel} yet.`)
+              el("p", "body-copy", `No TrustLens community reviews for ${targetLabel} yet. Share your experience below to help other shoppers.`)
             );
           } else {
-            userReviews.slice(0, 4).forEach((rev) => {
+            userReviews.slice(0, 5).forEach((rev) => {
               const card = el("div", "user-review-card");
               const meta = el("div", "user-review-meta");
-              meta.appendChild(el("span", "", `${rev.author} · ${rev.rating}/5`));
+              meta.appendChild(el("span", "", `${rev.author} · ${rev.rating}/5 ★`));
               meta.appendChild(el("span", "", rev.createdAt || ""));
               card.appendChild(meta);
               card.appendChild(el("div", "user-review-text", rev.comment));
@@ -419,12 +427,12 @@
           });
           const commentInput = document.createElement("input");
           commentInput.type = "text";
-          commentInput.placeholder = "Add a quick note about this seller...";
+          commentInput.placeholder = "Share real order experience for other buyers...";
           commentInput.required = true;
           row.appendChild(select);
           row.appendChild(commentInput);
 
-          const submitBtn = el("button", "btn btn-primary", "Save Note");
+          const submitBtn = el("button", "btn btn-primary", "Publish Community Review");
           submitBtn.type = "submit";
           form.appendChild(row);
           form.appendChild(submitBtn);
@@ -434,16 +442,31 @@
             const comment = commentInput.value.trim();
             if (!comment) return;
             submitBtn.disabled = true;
+            submitBtn.textContent = "Publishing...";
             const res = await sendMessage({
               type: "SUBMIT_REVIEW",
               payload: { target: dbKey, rating: select.value, comment }
             });
             if (res?.ok && res.entry) {
-              currentRun.storeData = currentRun.storeData || { reviews: [] };
-              currentRun.storeData.reviews = [res.entry, ...(currentRun.storeData.reviews || [])];
+              const nextRevs = [res.entry, ...(currentRun.storeData?.reviews || [])];
+              const avgRating = Number(
+                (nextRevs.reduce((s, r) => s + (Number(r.rating) || 0), 0) / nextRevs.length).toFixed(2)
+              );
+              currentRun.storeData = {
+                ...(currentRun.storeData || {}),
+                reviews: nextRevs,
+                communityStats: { count: nextRevs.length, avgRating }
+              };
+              currentRun.localReport = window.TrustLensAnalyzer.analyzeSnapshot(snapshot, rdap, {
+                verifiedSeller: Boolean(currentRun.storeData?.verifiedSeller),
+                communityStats: currentRun.storeData.communityStats,
+                webComplaintsFound: Boolean(aiResult?.analysis?.webComplaintsFound),
+                imageSuspect: Boolean(aiResult?.analysis?.imageSuspect)
+              });
               renderFullResults(false);
             } else {
               submitBtn.disabled = false;
+              submitBtn.textContent = res?.error || "Retry";
             }
           });
           body.appendChild(form);
@@ -565,6 +588,7 @@
       currentRun.aiResult = aiResult;
       currentRun.localReport = window.TrustLensAnalyzer.analyzeSnapshot(snapshot, rdap, {
         verifiedSeller: Boolean(storeData?.verifiedSeller),
+        communityStats: storeData?.communityStats || null,
         webComplaintsFound: Boolean(aiResult?.analysis?.webComplaintsFound),
         imageSuspect: Boolean(aiResult?.analysis?.imageSuspect)
       });
@@ -794,40 +818,40 @@
     }
   });
 
-  // Saved Website Library
-  async function loadLibrary() {
-    const { tlLibrary } = await chrome.storage.local.get(["tlLibrary"]);
-    return Array.isArray(tlLibrary) ? tlLibrary : [];
-  }
+  // Account-Bound Saved Website Library (Supabase Synced)
+  let libraryItemsCache = [];
 
-  async function saveLibrary(items) {
-    await chrome.storage.local.set({ tlLibrary: items.slice(0, 60) });
+  async function loadLibrary(refreshRemote = false) {
+    if (!refreshRemote && libraryItemsCache.length) return libraryItemsCache;
+    const res = await sendMessage({ type: "LIBRARY_LIST" });
+    libraryItemsCache = Array.isArray(res?.items) ? res.items : [];
+    return libraryItemsCache;
   }
 
   async function syncSaveButton() {
     const btn = document.getElementById("btn-save-site");
     if (!btn) return;
     const key = getStoreDbKey(currentRun.snapshot, currentRun.rdap);
-    const list = await loadLibrary();
+    const list = await loadLibrary(false);
     const exists = Boolean(key && list.some((item) => item.key === key));
     btn.classList.toggle("saved", exists);
     const label = btn.querySelector("span");
     if (label) label.textContent = exists ? "Saved" : "Save";
   }
 
-  async function renderLibrary() {
+  async function renderLibrary(refreshRemote = true) {
     const container = document.getElementById("library-list");
     const countEl = document.getElementById("library-count");
     if (!container || !countEl) return;
-    const items = await loadLibrary();
+    const items = await loadLibrary(refreshRemote);
     countEl.textContent = `${items.length} SAVED`;
     container.innerHTML = "";
 
     if (!items.length) {
       const empty = el("div", "card");
-      empty.appendChild(el("div", "signal-title", "Your store library is empty"));
+      empty.appendChild(el("div", "signal-title", "Your account library is empty"));
       empty.appendChild(
-        el("p", "body-copy", "Click Save while inspecting any store to bookmark it here with its Trust Score.")
+        el("p", "body-copy", "Click Save while inspecting any store to sync it to your TrustLens account.")
       );
       empty.lastChild.style.marginBottom = "0";
       container.appendChild(empty);
@@ -863,10 +887,11 @@
       const removeBtn = el("button", "source-chip", "Remove");
       removeBtn.type = "button";
       removeBtn.addEventListener("click", async () => {
-        const next = (await loadLibrary()).filter((x) => x.key !== item.key);
-        await saveLibrary(next);
-        renderLibrary();
-        syncSaveButton();
+        removeBtn.disabled = true;
+        const res = await sendMessage({ type: "LIBRARY_REMOVE", key: item.key });
+        if (res?.ok) libraryItemsCache = res.items || [];
+        await renderLibrary(false);
+        await syncSaveButton();
       });
       actions.appendChild(removeBtn);
 
@@ -879,10 +904,13 @@
     if (!currentRun.snapshot || !currentRun.localReport) return;
     const key = getStoreDbKey(currentRun.snapshot, currentRun.rdap);
     if (!key) return;
-    const items = await loadLibrary();
+    const btn = document.getElementById("btn-save-site");
+    btn.disabled = true;
+    const items = await loadLibrary(false);
     const exists = items.some((x) => x.key === key);
     if (exists) {
-      await saveLibrary(items.filter((x) => x.key !== key));
+      const res = await sendMessage({ type: "LIBRARY_REMOVE", key });
+      if (res?.ok) libraryItemsCache = res.items || [];
     } else {
       const entry = {
         key,
@@ -890,13 +918,13 @@
         domain: currentRun.rdap?.domain || currentRun.snapshot.hostname || "",
         url: currentRun.snapshot.canonicalUrl || currentRun.snapshot.url || "",
         score: currentRun.localReport.score,
-        status: currentRun.localReport.status,
-        savedAt: new Date().toISOString().slice(0, 10)
+        status: currentRun.localReport.status
       };
-      await saveLibrary([entry, ...items.filter((x) => x.key !== key)]);
+      const res = await sendMessage({ type: "LIBRARY_SAVE", entry });
+      if (res?.ok) libraryItemsCache = res.items || [];
     }
+    btn.disabled = false;
     await syncSaveButton();
-    await renderLibrary();
   });
 
   // Segmented Tabs
@@ -966,6 +994,7 @@
 
   document.getElementById("btn-cfg-logout").addEventListener("click", async () => {
     await sendMessage({ type: "AUTH_LOGOUT" });
+    libraryItemsCache = [];
     updateAccountUi(null);
     closeSettingsSheet();
   });
@@ -1001,6 +1030,7 @@
     }
 
     updateAccountUi(data.tlProfile || null);
+    loadLibrary(true).then(() => syncSaveButton());
     inspectCurrentTab(false);
 
     const refreshed = await sendMessage({ type: "AUTH_REFRESH_PROFILE" });
