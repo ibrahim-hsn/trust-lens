@@ -12,13 +12,22 @@ const descInput = document.getElementById("scan-desc");
 const csvInput = document.getElementById("scan-csv");
 const reviewsInput = document.getElementById("scan-reviews");
 const alertBox = document.getElementById("scan-alert");
+const statusPanel = document.getElementById("scan-status-panel");
 const progressEl = document.getElementById("scan-progress");
 const runBtn = document.getElementById("btn-run-scan");
+const optionalDetails = document.getElementById("optional-details");
 
 let csvReviews = [];
 let demoSiteOverride = null;
 
-// Prefill URL if passed from home page
+function setScanStep(stepNum, message) {
+  if (statusPanel) statusPanel.classList.remove("hidden");
+  if (progressEl) progressEl.textContent = message;
+  [1, 2, 3].forEach((n) => {
+    document.getElementById(`step-pill-${n}`)?.classList.toggle("active", n === stepNum);
+  });
+}
+
 const params = new URLSearchParams(window.location.search);
 if (params.get("url")) {
   urlInput.value = params.get("url");
@@ -48,6 +57,7 @@ document.getElementById("btn-demo-scam").addEventListener("click", () => {
     "5 | 2026-12-21 | Terrible cheap plastic arrived broken and seller blocked me.",
     "5 | 2026-12-21 | Amazing product fast shipping top notch quality 100% satisfied!"
   ].join("\n");
+  if (optionalDetails) optionalDetails.open = true;
   demoSiteOverride = {
     url: urlInput.value,
     hostname: "flash-mega-deals-watch.xyz",
@@ -65,7 +75,7 @@ document.getElementById("btn-demo-scam").addEventListener("click", () => {
       hasShippingPolicy: false
     }
   };
-  showAlert("Loaded suspicious demo dataset. Click Generate Trust Report to inspect.", "alert-warn");
+  showAlert("Loaded suspicious sample dataset. Click Run Investigation to generate the report.", "alert-warn");
 });
 
 document.getElementById("btn-demo-legit").addEventListener("click", () => {
@@ -81,6 +91,7 @@ document.getElementById("btn-demo-legit").addEventListener("click", () => {
     "5 | 2026-10-22 | Customer support confirmed stock on WhatsApp before dispatch.",
     "4 | 2026-11-19 | Fair price compared to importing, clean cover with no creases."
   ].join("\n");
+  if (optionalDetails) optionalDetails.open = true;
   demoSiteOverride = {
     url: urlInput.value,
     hostname: "readings.com.pk",
@@ -98,7 +109,7 @@ document.getElementById("btn-demo-legit").addEventListener("click", () => {
       hasShippingPolicy: true
     }
   };
-  showAlert("Loaded legitimate demo dataset. Click Generate Trust Report to inspect.", "alert-ok");
+  showAlert("Loaded established store sample. Click Run Investigation to generate the report.", "alert-ok");
 });
 
 urlInput.addEventListener("input", () => {
@@ -114,8 +125,9 @@ function showAlert(msg, cls = "") {
 document.getElementById("scan-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   runBtn.disabled = true;
+  runBtn.textContent = "Investigating...";
   alertBox.classList.add("hidden");
-  progressEl.textContent = "Querying RDAP domain age & inspecting storefront...";
+  setScanStep(1, "Querying ICANN RDAP domain age & inspecting storefront policies...");
 
   const targetUrl = urlInput.value.trim();
   const manualReviews = parseManualReviews(reviewsInput.value);
@@ -136,7 +148,7 @@ document.getElementById("scan-form").addEventListener("submit", async (e) => {
           fetchedProduct = res.data.productData || {};
         }
       } catch {
-        // Fallback when running static locally without Pages Functions
+        // Offline fallback
       }
     }
 
@@ -158,7 +170,7 @@ document.getElementById("scan-form").addEventListener("submit", async (e) => {
       };
     }
 
-    progressEl.textContent = "Running rule-based scoring & review pattern analysis...";
+    setScanStep(2, "Evaluating 4-pillar trust rules & review authenticity patterns...");
 
     const productData = {
       title: titleInput.value.trim() || fetchedProduct.title || siteData.hostname,
@@ -185,7 +197,8 @@ document.getElementById("scan-form").addEventListener("submit", async (e) => {
       report
     };
 
-    // Save to Supabase via /api/reports if logged in & online; always save locally for immediate view
+    setScanStep(3, "Finalizing Evidence Report...");
+
     let savedId = null;
     try {
       const saveRes = await apiRequest("/api/reports", {
@@ -199,14 +212,15 @@ document.getElementById("scan-form").addEventListener("submit", async (e) => {
       if (saveRes.status === 403 && saveRes.data?.code === "LIMIT_REACHED") {
         showAlert(saveRes.data.error, "alert-warn");
         runBtn.disabled = false;
-        progressEl.textContent = "";
+        runBtn.textContent = "Run Investigation";
+        statusPanel?.classList.add("hidden");
         return;
       }
       if (saveRes.ok && saveRes.data?.reportId) {
         savedId = saveRes.data.reportId;
       }
     } catch {
-      // Offline / guest fallback
+      // Guest / offline fallback saves locally
     }
 
     const stored = saveReportLocally({ ...fullRecord, id: savedId || undefined });
@@ -214,6 +228,7 @@ document.getElementById("scan-form").addEventListener("submit", async (e) => {
   } catch (err) {
     showAlert(`Scan error: ${err.message}`, "alert-danger");
     runBtn.disabled = false;
-    progressEl.textContent = "";
+    runBtn.textContent = "Run Investigation";
+    statusPanel?.classList.add("hidden");
   }
 });

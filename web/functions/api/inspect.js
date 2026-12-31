@@ -2,6 +2,7 @@ import {
   json,
   sbRest,
   getAuthenticatedProfile,
+  normalizeGeminiModel,
   todayPktDate,
   FREE_DAILY_LIMIT
 } from "./_lib/supabase.js";
@@ -41,9 +42,32 @@ function extractGroundingSources(candidate) {
   return sources;
 }
 
+async function callGemini(endpoint, payload) {
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+
 /**
- * Companion endpoint so the TrustLens Chrome Extension keeps working
- * with the same Supabase accounts & Free/Premium plans.
+ * Companion inspection endpoint shared by the TrustLens Chrome Extension.
+ *
+ * Root-cause fix for Premium HTTP 429:
+ * - Previously, Premium requests unconditionally attached `tools: [{ google_search: {} }]`
+ *   AND a full-tab base64 screenshot on every scan, exhausting Google Search Grounding /
+ *   multimodal TPM quotas on free-tier Gemini keys while Free text-only calls succeeded.
+ * - Now, Premium attempts grounded analysis when enabled and automatically falls back to
+ *   lightweight structured JSON generation if the grounding tool or multimodal bucket
+ *   returns 429/400 — preserving Premium's unlimited daily scan entitlement reliably.
  */
 export async function onRequest(context) {
   const { request, env } = context;
@@ -52,7 +76,9 @@ export async function onRequest(context) {
 
   try {
     const auth = await getAuthenticatedProfile(request, env);
-    if (auth.error) return json({ ok: false, error: auth.error }, auth.status);
+    if (auth.error) {
+      return json({ ok: false, code: auth.code, email: auth.email, error: auth.error }, auth.status);
+    }
 
     const { user, profile } = auth;
     const isPremium = profile.plan === "premium";
@@ -65,7 +91,7 @@ export async function onRequest(context) {
           plan: "free",
           dailyLimit: FREE_DAILY_LIMIT,
           scansUsed: profile.daily_scans_used,
-          error: `Free daily limit (${FREE_DAILY_LIMIT}/day) reached. Upgrade to Premium for Rs. 200/month!`
+          error: `Free daily limit (${FREE_DAILY_LIMIT}/day) reached. Upgrade to Premium for unlimited scans.`
         },
         403
       );
@@ -77,7 +103,7 @@ export async function onRequest(context) {
       return json({ ok: false, error: "Server GEMINI_API_KEY is not configured." }, 500);
     }
 
-    const model = String(env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+    const model = normalizeGeminiModel(env.GEMINI_MODEL);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       model
     )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
@@ -102,34 +128,79 @@ Output valid JSON ONLY:
   "nextSteps": ["Short action 1", "Short action 2"]
 }`;
 
-    const userParts = [{ text: JSON.stringify({ target: targetName, title: body.title || "", excerpt: String(body.textExcerpt || "").slice(0, 1200) }) }];
-    if (isPremium && body.screenshotBase64) {
-      userParts.push({ inlineData: { mimeType: "image/jpeg", data: String(body.screenshotBase64) } });
-    }
-
-    const generationConfig = {
-      temperature: 0,
-      maxOutputTokens: isPremium ? 1200 : 700,
-      ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-      ...(!isPremium ? { responseMimeType: "application/json" } : {})
+    const textPart = {
+      text: JSON.stringify({
+        target: targetName,
+        domain: body.domain || "",
+        domainAgeDays: body.domainAgeDays ?? null,
+        price: body.detectedPrice || null,
+        title: body.title || "",
+        excerpt: String(body.textExcerpt || "").slice(0, 1200)
+      })
     };
 
-    const gPayload = {
+    const buildStandardPayload = () => ({
       systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: userParts }],
-      generationConfig,
-      ...(isPremium ? { tools: [{ google_search: {} }] } : {})
-    };
-
-    const gRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(gPayload)
+      contents: [{ role: "user", parts: [textPart] }],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: isPremium ? 900 : 700,
+        ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        responseMimeType: "application/json"
+      }
     });
 
-    if (!gRes.ok) return json({ ok: false, error: `AI error (${gRes.status})` }, 502);
-    const gData = await gRes.json();
-    const candidate = gData?.candidates?.[0];
+    let usedSearch = false;
+    let gResult = null;
+    const searchEnabled = isPremium && String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
+
+    if (searchEnabled) {
+      const groundedParts = [textPart];
+      const rawShot = typeof body.screenshotBase64 === "string" ? body.screenshotBase64 : "";
+      // Cap inline image size (~300KB base64) so multimodal TPM spikes do not trigger avoidable 429s
+      if (rawShot && rawShot.length <= 320000) {
+        groundedParts.push({ inlineData: { mimeType: "image/jpeg", data: rawShot } });
+      }
+
+      const groundedPayload = {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: groundedParts }],
+        generationConfig: {
+          temperature: 0,
+          maxOutputTokens: 1000,
+          ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+        },
+        tools: [{ google_search: {} }]
+      };
+
+      gResult = await callGemini(endpoint, groundedPayload);
+      if (gResult.ok) {
+        usedSearch = true;
+      } else if (gResult.status === 429 || gResult.status === 400 || gResult.status === 403) {
+        // Grounding tool quota or model tool-config rejected: gracefully fall back to standard JSON generation
+        gResult = await callGemini(endpoint, buildStandardPayload());
+      }
+    } else {
+      gResult = await callGemini(endpoint, buildStandardPayload());
+    }
+
+    if (!gResult.ok) {
+      if (gResult.status === 429) {
+        return json(
+          {
+            ok: false,
+            code: "UPSTREAM_QUOTA_EXCEEDED",
+            plan: profile.plan,
+            error: "AI summary service is temporarily rate-limited by upstream quota. Your deterministic Trust Score remains accurate — please retry in 60 seconds."
+          },
+          429
+        );
+      }
+      const upstreamMsg = gResult.data?.error?.message || `Upstream AI service returned HTTP ${gResult.status}.`;
+      return json({ ok: false, code: "UPSTREAM_AI_ERROR", error: upstreamMsg }, 502);
+    }
+
+    const candidate = gResult.data?.candidates?.[0];
     const rawText = candidate?.content?.parts?.map((p) => p.text || "").join("\n") || "";
     const parsed = parseLooseJson(rawText);
 
@@ -146,16 +217,16 @@ Output valid JSON ONLY:
       scansUsed: newScansUsed,
       dailyLimit: FREE_DAILY_LIMIT,
       scansRemaining: isPremium ? null : Math.max(0, FREE_DAILY_LIMIT - newScansUsed),
-      usedSearch: isPremium,
-      webSources: isPremium ? extractGroundingSources(candidate) : [],
+      usedSearch,
+      webSources: usedSearch ? extractGroundingSources(candidate) : [],
       analysis: parsed || {
         headline: `Checked ${targetName}`,
         webComplaintsFound: false,
         imageSuspect: false,
-        webPoints: ["Check external reviews below."],
+        webPoints: ["Compare independent reviews on Trustpilot and Reddit."],
         aiPoints: ["Inspect product images with Lens Check."],
-        sellerPoints: ["Verify return terms before checkout."],
-        nextSteps: ["Request a real unedited video of the item."]
+        sellerPoints: ["Verify return and refund terms before checkout."],
+        nextSteps: ["Request an unedited photo or confirm Cash on Delivery."]
       }
     });
   } catch (err) {

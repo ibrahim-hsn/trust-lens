@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -29,72 +29,77 @@
   <header class="site-header" data-shell-header></header>
 
   <main>
-    <div class="container" style="max-width: 960px;">
-      <span class="eyebrow">Transparent &amp; Auditable</span>
-      <h1>Trust-Scoring <span class="gradient-text">Methodology</span></h1>
-      <p style="margin-top:0.85rem;font-size:1.06rem;">
-        Every TrustLens score is calculated using deterministic, inspectable rules—so the same store and review set always produce the exact same score. Optional AI explanations summarize findings in plain English and never secretly alter the score.
-      </p>
+    <div class="container" style="max-width: 920px;">
+      <div class="page-header">
+        <span class="eyebrow">Technical Specification</span>
+        <h1>Trust-Scoring Methodology</h1>
+        <p>Every score is computed deterministically from inspectable rules so identical inputs always yield identical results. Optional AI summaries translate findings into plain English without altering the score.</p>
+      </div>
 
       <section>
-        <h2>1. Weighted Scoring Formula</h2>
-        <div class="folio folio-glow" style="margin-bottom:1.1rem;">
-          <div class="mono" style="font-size:1.02rem;font-weight:700;color:var(--accent);">
+        <h2 style="margin-top:0;">1. Weighted Scoring Formula</h2>
+        <div class="folio-tint" style="margin-bottom:1.1rem;">
+          <div class="mono" style="font-size:0.95rem;font-weight:600;color:var(--ink-primary);">
             Overall Score = (Website × 0.30) + (Review × 0.30) + (Product × 0.20) + (Transparency × 0.20)
           </div>
-          <p style="margin-top:0.75rem;margin-bottom:0;font-size:0.94rem;">
-            Each category starts at <strong>100</strong>. Triggered rules deduct documented points and attach an <strong>Evidence Card</strong> explaining what was observed.
+          <p style="margin-top:0.55rem;margin-bottom:0;font-size:0.8875rem;">
+            Each pillar begins at <strong>100</strong>. Triggered rules deduct fixed points and record an Evidence Card explaining what was detected.
           </p>
         </div>
 
         <div class="grid-4">
           <div class="folio">
             <span class="stamp stamp-neutral mono">30%</span>
-            <h3 style="margin-top:0.65rem;">Website</h3>
-            <p style="font-size:0.88rem;margin-bottom:0;">RDAP domain age, HTTPS, URL structure, Safe Browsing.</p>
+            <h3 style="margin-top:0.6rem;">Website Trust</h3>
+            <p style="font-size:0.85rem;margin-bottom:0;">ICANN RDAP domain age, HTTPS enforcement, hostname complexity, and Safe Browsing status.</p>
           </div>
           <div class="folio">
             <span class="stamp stamp-neutral mono">30%</span>
-            <h3 style="margin-top:0.65rem;">Reviews</h3>
-            <p style="font-size:0.88rem;margin-bottom:0;">Shingle overlap, 48h bursts, sentiment mismatch, 5-star skew.</p>
+            <h3 style="margin-top:0.6rem;">Review Trust</h3>
+            <p style="font-size:0.85rem;margin-bottom:0;">Shingle overlap clusters, 48-hour bursts, rating-sentiment mismatch, and 5-star concentration.</p>
           </div>
           <div class="folio">
             <span class="stamp stamp-neutral mono">20%</span>
-            <h3 style="margin-top:0.65rem;">Product</h3>
-            <p style="font-size:0.88rem;margin-bottom:0;">80–90% discounts, countdown timers, scarcity phrasing.</p>
+            <h3 style="margin-top:0.6rem;">Product Trust</h3>
+            <p style="font-size:0.85rem;margin-bottom:0;">Extreme 75–90% discounts, countdown timers, scarcity phrasing, and specification depth.</p>
           </div>
           <div class="folio">
             <span class="stamp stamp-neutral mono">20%</span>
-            <h3 style="margin-top:0.65rem;">Transparency</h3>
-            <p style="font-size:0.88rem;margin-bottom:0;">Contact details, return/refund, shipping, privacy &amp; address.</p>
+            <h3 style="margin-top:0.6rem;">Transparency</h3>
+            <p style="font-size:0.85rem;margin-bottom:0;">Contact channels, physical address, return/refund, shipping, and privacy policy links.</p>
           </div>
         </div>
       </section>
 
       <section>
-        <h2>2. Caution Bands &amp; Interpretation</h2>
-        <div class="grid-3">
-          <div class="evidence-card severity-ok">
-            <div class="evidence-head">
-              <span class="evidence-title">Low Caution</span>
-              <span class="evidence-pts">75 – 100</span>
-            </div>
-            <p class="evidence-body">Strong positive trust signals with few or no measurable anomalies detected.</p>
-          </div>
-          <div class="evidence-card severity-warn">
-            <div class="evidence-head">
-              <span class="evidence-title">Moderate Caution</span>
-              <span class="evidence-pts">50 – 74</span>
-            </div>
-            <p class="evidence-body">Mixed signals or missing policy links—verify seller history before paying upfront.</p>
-          </div>
-          <div class="evidence-card severity-danger">
-            <div class="evidence-head">
-              <span class="evidence-title">High Caution</span>
-              <span class="evidence-pts">0 – 49</span>
-            </div>
-            <p class="evidence-body">Multiple overlapping red flags across domain age, pricing, policies, or reviews.</p>
-          </div>
+        <h2>2. Caution Bands</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Score Range</th>
+                <th scope="col">Assessment</th>
+                <th scope="col">Guidance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">75 – 100</td>
+                <td><span class="stamp stamp-ok">Low Caution</span></td>
+                <td>Established signals with few or no measurable anomalies detected.</td>
+              </tr>
+              <tr>
+                <td class="mono">50 – 74</td>
+                <td><span class="stamp stamp-warn">Moderate Caution</span></td>
+                <td>Mixed signals or missing policies — verify seller history independently before paying.</td>
+              </tr>
+              <tr>
+                <td class="mono">0 – 49</td>
+                <td><span class="stamp stamp-danger">High Caution</span></td>
+                <td>Multiple overlapping warning signals across domain age, pricing, policies, or reviews.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
@@ -102,29 +107,29 @@
         <h2>3. Review Authenticity Algorithms</h2>
         <div class="grid-2">
           <article class="folio">
-            <h3 style="margin-top:0;">Duplicate Shingle Clustering</h3>
-            <p style="margin-bottom:0;font-size:0.93rem;">Tokenizes every review into 3-word shingles and computes pairwise Jaccard similarity (flag threshold ≥ 0.42) to catch copy-pasted or template reviews.</p>
+            <h3 style="margin-top:0;">3-Word Shingle Jaccard Clustering</h3>
+            <p style="margin-bottom:0;font-size:0.875rem;">Tokenizes each review into 3-word shingles and measures pairwise Jaccard similarity (threshold ≥ 0.42) to isolate duplicated templates.</p>
           </article>
           <article class="folio">
-            <h3 style="margin-top:0;">48-Hour Burst Detection</h3>
-            <p style="margin-bottom:0;font-size:0.93rem;">Slides a 48-hour window across dated reviews and flags coordinated campaigns when ≥ 65% of reviews land inside a two-day spike.</p>
+            <h3 style="margin-top:0;">48-Hour Burst Window</h3>
+            <p style="margin-bottom:0;font-size:0.875rem;">Slides a two-day window over review dates and flags coordinated spikes when ≥ 65% of dated reviews appear within 48 hours.</p>
           </article>
           <article class="folio">
-            <h3 style="margin-top:0;">Sentiment–Rating Mismatch</h3>
-            <p style="margin-bottom:0;font-size:0.93rem;">Compares negation-aware text polarity against the submitted 1–5 star rating to expose mislabeled or bot-posted reviews.</p>
+            <h3 style="margin-top:0;">Sentiment–Rating Polarity Check</h3>
+            <p style="margin-bottom:0;font-size:0.875rem;">Compares negation-aware text sentiment against the 1–5 star rating to detect mismatched or bot-imported entries.</p>
           </article>
           <article class="folio">
-            <h3 style="margin-top:0;">Uniform Length &amp; Generic Cues</h3>
-            <p style="margin-bottom:0;font-size:0.93rem;">Measures length coefficient of variation (CV &lt; 0.16 across ≥ 6 reviews) and promotional clichés lacking product-specific details.</p>
+            <h3 style="margin-top:0;">Length Uniformity &amp; Generic Phrasing</h3>
+            <p style="margin-bottom:0;font-size:0.875rem;">Flags unnatural length consistency (coefficient of variation &lt; 0.16 across ≥ 6 reviews) and generic promotional clichés.</p>
           </article>
         </div>
       </section>
 
       <section>
-        <h2>4. Ethical &amp; Legal Limitation</h2>
+        <h2>4. Scope &amp; Ethical Limitation</h2>
         <div class="folio-tint">
-          <p style="margin-bottom:0;">
-            TrustLens produces a structured <strong>risk assessment</strong>, not a legal declaration of fraud. A newly registered store can be legitimate, and genuine buyers sometimes write brief praise. Shoppers are always shown the underlying evidence to make an informed final decision.
+          <p style="margin-bottom:0;font-size:0.9rem;">
+            TrustLens produces an evidence-based <strong>risk assessment</strong>, not a legal declaration of fraud. A newly launched store may be legitimate, and genuine customers sometimes write brief praise. Always review the supporting Evidence Cards before making a purchase decision.
           </p>
         </div>
       </section>

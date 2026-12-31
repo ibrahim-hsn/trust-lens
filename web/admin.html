@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -29,26 +29,29 @@
   <header class="site-header" data-shell-header></header>
 
   <main>
-    <div class="container" style="max-width: 900px;">
-      <h1>Admin Payment Approvals</h1>
-      <p style="margin-top:0.4rem;">Review Rs. 200 JazzCash/Easypaisa screenshots sent to <span class="mono">03391221222</span> and activate Premium accounts in one click.</p>
+    <div class="container" style="max-width: 920px;">
+      <div class="page-header">
+        <span class="eyebrow">Administration</span>
+        <h1>Payment &amp; Seller Audit Approvals</h1>
+        <p>Review local PKR 200 subscription transfers (<span class="mono">03391221222</span>) and Certified Seller Audit applications.</p>
+      </div>
 
-      <section id="admin-gate" class="folio" style="max-width:440px;">
+      <section id="admin-gate" class="folio" style="max-width:420px;">
         <form id="admin-login-form">
           <div class="field">
             <label for="admin-secret-input">Admin Secret</label>
-            <input type="password" id="admin-secret-input" required placeholder="ADMIN_SECRET env variable" />
+            <input type="password" id="admin-secret-input" required placeholder="Enter ADMIN_SECRET" />
           </div>
-          <button type="submit" class="btn btn-primary">Unlock Admin Panel</button>
-          <p id="admin-err" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--danger);"></p>
+          <button type="submit" class="btn btn-primary btn-block">Unlock Admin Console</button>
+          <p id="admin-err" style="margin:0.6rem 0 0;font-size:0.875rem;color:var(--danger);"></p>
         </form>
       </section>
 
       <section id="admin-board" class="hidden">
         <div style="margin-bottom:1rem;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Refresh List</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-refresh">Refresh Queue</button>
         </div>
-        <h2 style="margin-top:0.5rem;">Local Rs. 200 Premium Upgrades</h2>
+        <h2 style="margin-top:0.5rem;">Local PKR 200 Premium Upgrades</h2>
         <div id="admin-payments" class="grid-2"></div>
         <h2 style="margin-top:2rem;">Certified Seller Audit Applications</h2>
         <div id="admin-sellers" class="grid-2"></div>

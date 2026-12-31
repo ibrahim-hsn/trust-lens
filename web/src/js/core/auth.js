@@ -61,6 +61,10 @@ export async function refreshProfile() {
       return d2.profile;
     }
     const data = await res.json();
+    if (res.status === 403 && data?.code === "EMAIL_NOT_VERIFIED") {
+      clearSession();
+      return null;
+    }
     if (data?.ok && data.profile) {
       saveSession(token, null, data.profile);
       return data.profile;

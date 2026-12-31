@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -31,91 +31,93 @@
   <main>
     <div class="container">
       <div id="report-empty" class="folio hidden">
-        <h1>No Trust Report Loaded</h1>
-        <p style="margin-top:0.5rem;">Run a new scan or open a saved report from your Trust Passport.</p>
-        <div style="display:flex;gap:0.75rem;margin-top:1rem;">
-          <a href="/scan.html" class="btn btn-primary">New Scan</a>
+        <h2 style="margin-top:0;">No Trust Report Loaded</h2>
+        <p style="margin-top:0.45rem;">Run a store scan or select a saved investigation from your Trust Passport.</p>
+        <div style="display:flex;gap:0.65rem;margin-top:1rem;">
+          <a href="/scan.html" class="btn btn-primary">Open Scanner</a>
           <a href="/dashboard.html" class="btn btn-secondary">Trust Passport</a>
         </div>
       </div>
 
       <article id="report-content" class="hidden">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem;">
+        <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;">
           <div>
+            <span class="eyebrow">Investigation Report</span>
             <h1 id="rep-title">Trust Report</h1>
-            <p id="rep-meta" class="mono" style="margin-top:0.35rem;font-size:0.88rem;"></p>
+            <p id="rep-meta" class="mono" style="margin-top:0.3rem;font-size:0.84rem;color:var(--ink-muted);"></p>
           </div>
-          <div class="no-print" style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <div class="no-print" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a href="/scan.html" class="btn btn-ghost btn-sm">New Scan</a>
             <button type="button" class="btn btn-secondary btn-sm" id="btn-ai-explain">Plain-English AI Summary</button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-print-pdf">Print / Save PDF</button>
           </div>
         </div>
 
-        <!-- Overall Score & 4 Categories -->
+        <!-- Overall Score & 4 Pillars -->
         <section class="folio" aria-label="Explainable Trust Score">
           <div class="score-hero">
             <div id="rep-ring"></div>
             <div>
-              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.55rem;">
                 <span id="rep-band" class="stamp"></span>
                 <span id="rep-confidence" class="stamp stamp-neutral"></span>
                 <span id="rep-duration" class="stamp stamp-neutral mono"></span>
               </div>
-              <p id="rep-disclaimer" style="margin-bottom:0;font-size:0.94rem;"></p>
+              <p id="rep-disclaimer" style="margin-bottom:0;font-size:0.9rem;"></p>
             </div>
           </div>
           <div id="rep-categories"></div>
         </section>
 
-        <!-- Optional AI Explanation Box -->
-        <section id="ai-box" class="folio-tint hidden" style="margin-top:1.25rem;" aria-live="polite">
-          <h2 style="margin-top:0;font-size:1.25rem;">AI Plain-English Summary</h2>
-          <p id="ai-text" style="margin-bottom:0;"></p>
+        <!-- Optional AI Summary -->
+        <section id="ai-box" class="folio-tint hidden" style="margin-top:1.15rem;" aria-live="polite">
+          <h2 style="margin-top:0;font-size:1.05rem;">Plain-English Summary</h2>
+          <p id="ai-text" style="margin-bottom:0;font-size:0.9rem;"></p>
         </section>
 
-        <!-- Evidence Cards -->
+        <!-- Supporting Evidence & Warnings -->
         <section aria-labelledby="ev-heading">
-          <h2 id="ev-heading">Evidence Cards</h2>
-          <p>Every score deduction and positive signal is itemized below with its measurable evidence.</p>
+          <h2 id="ev-heading">Supporting Evidence &amp; Signals</h2>
+          <p style="font-size:0.9rem;">Each deduction and passed check is documented below with its observable evidence.</p>
           <div id="rep-evidence"></div>
         </section>
 
-        <!-- Review DNA & Scam Timeline -->
+        <!-- Review DNA & Timeline -->
         <section class="grid-2" style="margin-top:2rem;">
           <figure class="folio" style="margin:0;">
-            <figcaption><h2 style="margin-top:0;font-size:1.35rem;">Review DNA</h2></figcaption>
+            <figcaption><h2 style="margin-top:0;font-size:1.15rem;">Review DNA</h2></figcaption>
             <div id="rep-dna"></div>
           </figure>
 
           <figure class="folio" style="margin:0;">
-            <figcaption><h2 style="margin-top:0;font-size:1.35rem;">Scam Timeline</h2></figcaption>
+            <figcaption><h2 style="margin-top:0;font-size:1.15rem;">Domain vs. Review Timeline</h2></figcaption>
             <div id="rep-timeline"></div>
           </figure>
         </section>
 
-        <!-- Scam Pattern Bingo -->
-        <section class="folio" style="margin-top:1.5rem;" aria-labelledby="bingo-heading">
-          <h2 id="bingo-heading" style="margin-top:0;font-size:1.35rem;">Scam Pattern Bingo</h2>
+        <!-- Common Risk Patterns -->
+        <section class="folio" style="margin-top:1.25rem;" aria-labelledby="bingo-heading">
+          <h2 id="bingo-heading" style="margin-top:0;font-size:1.15rem;">Detected Risk Patterns (Scam Pattern Bingo)</h2>
           <div id="rep-bingo"></div>
         </section>
 
         <!-- Recommended Actions & Feedback -->
-        <section class="grid-2" style="margin-top:1.5rem;">
+        <section class="grid-2" style="margin-top:1.25rem;">
           <div class="folio">
-            <h2 style="margin-top:0;font-size:1.35rem;">Recommended Actions Before Buying</h2>
-            <ol id="rep-recs" style="padding-left:1.25rem;margin:0.5rem 0 0;color:var(--ink-secondary);"></ol>
+            <h2 style="margin-top:0;font-size:1.15rem;">Recommended Next Steps</h2>
+            <ol id="rep-recs" style="padding-left:1.2rem;margin:0.5rem 0 0;color:var(--ink-secondary);font-size:0.9rem;"></ol>
           </div>
 
           <div class="folio no-print">
-            <h2 style="margin-top:0;font-size:1.35rem;">Was this evidence clear?</h2>
-            <p style="font-size:0.92rem;">Your feedback supports our project evaluation study.</p>
+            <h2 style="margin-top:0;font-size:1.15rem;">Report Feedback</h2>
+            <p style="font-size:0.875rem;">Was the supporting evidence clear and easy to verify?</p>
             <form id="feedback-form">
-              <div style="display:flex;gap:0.6rem;margin-bottom:0.75rem;">
-                <button type="button" class="btn btn-secondary btn-sm" id="fb-yes">Helpful</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="fb-no">Needs Clarity</button>
+              <div style="display:flex;gap:0.5rem;margin-bottom:0.65rem;">
+                <button type="button" class="btn btn-secondary btn-sm" id="fb-yes">Clear &amp; Helpful</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="fb-no">Needs Improvement</button>
               </div>
-              <input type="text" id="fb-comment" placeholder="Optional note on what helped or confused you..." />
-              <p id="fb-status" style="margin:0.5rem 0 0;font-size:0.88rem;color:var(--accent);"></p>
+              <input type="text" id="fb-comment" placeholder="Optional feedback note..." />
+              <p id="fb-status" style="margin:0.45rem 0 0;font-size:0.84rem;color:var(--accent);"></p>
             </form>
           </div>
         </section>

@@ -1,11 +1,11 @@
 importScripts("config.js");
 
 /**
- * TrustLens v1.0.0 background service worker.
+ * TrustLens Manifest V3 background service worker.
  * - Safe replyAsync wrapper so sendResponse is always invoked
- * - 12s fetch timeout + clear non-JSON diagnostics
- * - Account authentication & automatic token refresh
- * - Free (5/day) and Premium tier inspection
+ * - Verified-email account authentication & automatic token refresh
+ * - Free (3/day) and Premium (unlimited) tier inspection
+ * - Certified Seller lookup via /api/sellers
  */
 
 const TWO_PART_TLDS = new Set([
@@ -70,7 +70,7 @@ async function refreshSessionIfPossible() {
     });
     const { parsed: data } = await parseJsonSafe(res);
     if (!res.ok || !data?.ok || !data.accessToken) {
-      if (res.status === 401) await clearStoredAuth();
+      if (res.status === 401 || res.status === 403) await clearStoredAuth();
       return null;
     }
     await saveStoredAuth(data.accessToken, data.refreshToken, data.profile);
@@ -94,7 +94,7 @@ async function authedFetch(path, options = {}) {
     const { parsed } = await parseJsonSafe(res);
     const data = parsed || {
       ok: false,
-      error: `Backend ${path} returned HTTP ${res.status} (non-JSON). Deploy trustlens-vercel to ${base}.`
+      error: `Backend ${path} returned HTTP ${res.status} (non-JSON).`
     };
     return { status: res.status, data };
   };
@@ -158,7 +158,7 @@ async function captureTabBase64(windowId) {
   try {
     const dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
       format: "jpeg",
-      quality: 45
+      quality: 35
     });
     const idx = dataUrl.indexOf("base64,");
     return idx >= 0 ? dataUrl.slice(idx + 7) : null;
@@ -181,7 +181,10 @@ async function handleAuth(message) {
       await saveStoredAuth(tlAccessToken, tlRefreshToken, resp.data.profile);
       return { ok: true, profile: resp.data.profile };
     }
-    return { ok: false, status: resp.status, error: resp.data?.error || "Not logged in" };
+    if (resp.status === 403 && resp.data?.code === "EMAIL_NOT_VERIFIED") {
+      await clearStoredAuth();
+    }
+    return { ok: false, status: resp.status, code: resp.data?.code, error: resp.data?.error || "Not logged in" };
   }
 
   try {
@@ -192,18 +195,22 @@ async function handleAuth(message) {
         action: message.type === "AUTH_SIGNUP" ? "signup" : "login",
         fullName: message.fullName || "",
         email: message.email,
-        password: message.password
+        password: message.password,
+        redirectOrigin: base
       })
     });
     const { parsed: data } = await parseJsonSafe(res);
     if (!data) {
       return {
         ok: false,
-        error: `Backend /api/auth returned HTTP ${res.status}. Make sure the new backend is deployed to ${base}.`
+        error: `Backend /api/auth returned HTTP ${res.status}.`
       };
     }
     if (!res.ok || !data.ok) {
-      return { ok: false, error: data.error || "Authentication failed" };
+      return { ok: false, code: data.code, email: data.email, error: data.error || "Authentication failed" };
+    }
+    if (data.verificationRequired) {
+      return { ok: true, verificationRequired: true, email: data.email, message: data.message };
     }
     await saveStoredAuth(data.accessToken, data.refreshToken, data.profile);
     return { ok: true, profile: data.profile };
@@ -220,7 +227,7 @@ async function handleAuth(message) {
 async function runBackendInspect(payload) {
   const { tlProfile } = await getStoredAuth();
   const plan = tlProfile?.plan || "free";
-  const cacheKey = `tl_v4_${plan}_${payload.cacheKey || payload.url || payload.queryTarget}`;
+  const cacheKey = `tl_v5_${plan}_${payload.cacheKey || payload.url || payload.queryTarget}`;
 
   if (!payload.forceRefresh) {
     const cached = await chrome.storage.local.get([cacheKey]);
@@ -253,17 +260,26 @@ async function runBackendInspect(payload) {
     })
   });
 
-  if (status === 401) {
-    return { ok: false, authRequired: true, error: data.error || "Please log in." };
+  if (status === 401 || (status === 403 && data?.code === "EMAIL_NOT_VERIFIED")) {
+    return { ok: false, authRequired: true, code: data?.code, error: data?.error || "Please sign in with a verified account." };
   }
 
   if (status === 403 && data?.code === "LIMIT_REACHED") {
     if (tlProfile) {
       tlProfile.daily_scans_used = data.scansUsed;
+      tlProfile.daily_limit = data.dailyLimit || tlProfile.daily_limit || 3;
       tlProfile.scans_remaining = 0;
       await chrome.storage.local.set({ tlProfile });
     }
-    return { ok: false, limitReached: true, error: data.error };
+    return { ok: false, limitReached: true, dailyLimit: data.dailyLimit || 3, error: data.error };
+  }
+
+  if (status === 429) {
+    return {
+      ok: false,
+      rateLimited: true,
+      error: data?.error || "AI summary service is temporarily rate-limited. Deterministic store signals remain active."
+    };
   }
 
   if (!data?.ok) {
@@ -272,6 +288,7 @@ async function runBackendInspect(payload) {
 
   if (tlProfile) {
     tlProfile.plan = data.plan;
+    tlProfile.daily_limit = data.dailyLimit || tlProfile.daily_limit || 3;
     tlProfile.daily_scans_used = data.scansUsed;
     tlProfile.scans_remaining = data.scansRemaining;
     await chrome.storage.local.set({ tlProfile });
@@ -296,30 +313,51 @@ function normalizeStoreKey(target) {
 async function storeLookup(target) {
   const key = normalizeStoreKey(target);
   const base = await getApiBase();
-  try {
-    const res = await fetchWithTimeout(`${base}/api/store?target=${encodeURIComponent(key)}`, {}, 8000);
-    const { parsed } = await parseJsonSafe(res);
-    if (res.ok && parsed) return parsed;
-  } catch {
-    // ignore
+  let verifiedSeller = null;
+
+  if (key && key.includes(".")) {
+    try {
+      const res = await fetchWithTimeout(
+        `${base}/api/sellers?domain=${encodeURIComponent(key)}`,
+        {},
+        6000
+      );
+      const { parsed } = await parseJsonSafe(res);
+      if (res.ok && parsed?.certifiedSeller) {
+        const cs = parsed.certifiedSeller;
+        verifiedSeller = {
+          storeName: cs.store_name,
+          tier: cs.tier,
+          badgeDate: cs.tier === "guaranteed_2x" ? "2× Protected" : "Verified"
+        };
+      }
+    } catch {
+      // ignore offline
+    }
   }
-  return { ok: true, target: key, verifiedSeller: null, reviews: [] };
+
+  const localKey = `tl_notes_${key}`;
+  const stored = await chrome.storage.local.get([localKey]);
+  const reviews = Array.isArray(stored?.[localKey]) ? stored[localKey] : [];
+
+  return { ok: true, target: key, verifiedSeller, reviews };
 }
 
 async function submitReview(payload) {
   const key = normalizeStoreKey(payload.target);
-  const { status, data } = await authedFetch("/api/store", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      action: "review",
-      target: key,
-      rating: Number(payload.rating) || 5,
-      comment: String(payload.comment || "").trim()
-    })
-  });
-  if (status >= 200 && status < 300 && data?.ok) return data;
-  return { ok: false, error: data?.error || "Could not post review." };
+  if (!key) return { ok: false, error: "Invalid store target." };
+  const { tlProfile } = await getStoredAuth();
+  const entry = {
+    author: tlProfile?.full_name || (tlProfile?.email || "Shopper").split("@")[0],
+    rating: Number(payload.rating) || 5,
+    comment: String(payload.comment || "").trim().slice(0, 220),
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  const localKey = `tl_notes_${key}`;
+  const stored = await chrome.storage.local.get([localKey]);
+  const prev = Array.isArray(stored?.[localKey]) ? stored[localKey] : [];
+  await chrome.storage.local.set({ [localKey]: [entry, ...prev].slice(0, 20) });
+  return { ok: true, entry };
 }
 
 function replyAsync(promise, sendResponse) {

@@ -20,7 +20,7 @@
   <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Newsreader:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -30,69 +30,76 @@
 
   <main>
     <div class="container">
-      <h1>Free &amp; Premium Plans</h1>
-      <p style="margin-top:0.5rem;">
-        Start free with 3 investigations per day, or unlock unlimited scans, AI summaries, and side-by-side comparisons via Stripe (test mode) or local PKR 200 transfer.
-      </p>
+      <div class="page-header">
+        <span class="eyebrow">Plans &amp; Certification</span>
+        <h1>Simple, transparent pricing</h1>
+        <p>Start free with rule-based investigations, or upgrade to Premium for unlimited cloud-synced reports, AI summaries, and Chrome extension lookups.</p>
+      </div>
 
       <div id="pricing-banner" class="alert hidden" role="status"></div>
 
-      <section class="grid-2" style="margin-top:1.5rem;">
+      <section class="grid-2">
         <article class="folio">
-          <span class="stamp stamp-neutral">Free Tier</span>
-          <h2 style="margin-top:0.75rem;">PKR 0 <span style="font-size:1rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
-          <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin:1rem 0 1.25rem;">
-            <li style="margin-bottom:0.45rem;">3 full store &amp; review scans per day</li>
-            <li style="margin-bottom:0.45rem;">Last 5 saved Trust Reports in Trust Passport</li>
-            <li style="margin-bottom:0.45rem;">Explainable 4-category score, Evidence Cards &amp; Review DNA</li>
-            <li>Full access to Detective Mode</li>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="stamp stamp-neutral">Free Plan</span>
+            <span class="mono" style="font-size:0.8rem;color:var(--ink-muted);">For occasional buyers</span>
+          </div>
+          <h2 style="margin-top:0.85rem;font-size:1.75rem;">PKR 0 <span style="font-size:0.95rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
+          <ul style="padding-left:1.15rem;color:var(--ink-secondary);margin:1rem 0 1.35rem;font-size:0.9rem;">
+            <li style="margin-bottom:0.45rem;">Unlimited local rule-based web scans</li>
+            <li style="margin-bottom:0.45rem;">3 cloud-saved reports &amp; Chrome extension AI checks per day</li>
+            <li style="margin-bottom:0.45rem;">Last 5 saved reports in Trust Passport</li>
+            <li>4-pillar score, Evidence Cards, Review DNA &amp; Detective Mode</li>
           </ul>
           <a href="/signup.html" class="btn btn-secondary">Create Free Account</a>
         </article>
 
         <article class="folio" style="border-color: var(--accent);">
-          <span class="stamp stamp-ok">Premium Tier</span>
-          <h2 style="margin-top:0.75rem;">PKR 200 <span style="font-size:1rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
-          <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin:1rem 0 1.25rem;">
-            <li style="margin-bottom:0.45rem;">Unlimited store &amp; CSV review scans</li>
-            <li style="margin-bottom:0.45rem;">Unlimited Trust Passport history &amp; seller comparisons</li>
-            <li style="margin-bottom:0.45rem;">AI plain-English explanations &amp; printable PDF export</li>
-            <li>Instant activation via Stripe test checkout, or under 1 hour via JazzCash/Easypaisa</li>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="stamp stamp-ok">Premium Plan</span>
+            <span class="mono" style="font-size:0.8rem;color:var(--accent);">Most popular</span>
+          </div>
+          <h2 style="margin-top:0.85rem;font-size:1.75rem;">PKR 200 <span style="font-size:0.95rem;font-weight:400;color:var(--ink-muted);">/ month</span></h2>
+          <ul style="padding-left:1.15rem;color:var(--ink-secondary);margin:1rem 0 1.35rem;font-size:0.9rem;">
+            <li style="margin-bottom:0.45rem;">Unlimited cloud-saved scans &amp; Chrome extension inspections</li>
+            <li style="margin-bottom:0.45rem;">Full Trust Passport history (up to 50 reports) &amp; comparisons</li>
+            <li style="margin-bottom:0.45rem;">Plain-English AI summaries &amp; grounded web reputation checks</li>
+            <li>Instant activation via Stripe or local PKR 200 transfer</li>
           </ul>
-          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="btn-stripe-checkout">Pay with Stripe (Test Mode)</button>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btn-stripe-checkout">Subscribe with Stripe</button>
             <button type="button" class="btn btn-secondary hidden" id="btn-stripe-portal">Manage Billing</button>
           </div>
-          <p class="field-hint" style="margin-top:0.65rem;">
-            Stripe demo test card: <span class="mono">4242 4242 4242 4242</span> (any future expiry &amp; CVC).
+          <p class="field-hint" style="margin-top:0.6rem;">
+            Sandbox test card: <span class="mono">4242 4242 4242 4242</span> (any future expiry &amp; CVC).
           </p>
         </article>
       </section>
 
-      <!-- Local Pakistan Payment Option (Rs. 200 to 03391221222) -->
-      <section id="local-pay" class="folio" style="margin-top:2rem;">
+      <!-- Local Pakistan Payment Option -->
+      <section id="local-pay" class="folio" style="margin-top:1.75rem;">
         <div class="grid-2" style="align-items:start;">
           <div>
-            <span class="stamp stamp-warn">Local Pakistan Option · Activated within 1 hour</span>
-            <h2 style="margin-top:0.75rem;">Pay Rs. 200 via JazzCash / Easypaisa</h2>
-            <p>
-              Because Stripe does not onboard Pakistani merchants for live payouts, local shoppers can send <strong>PKR 200</strong> directly to the account below and submit their screenshot:
+            <span class="stamp stamp-warn">Local Wallet Transfer</span>
+            <h2 style="margin-top:0.7rem;">Pay PKR 200 via JazzCash or Easypaisa</h2>
+            <p style="font-size:0.9rem;">
+              Local shoppers without an international card can transfer <strong>PKR 200</strong> to the account below and upload the receipt for manual activation within 1 hour.
             </p>
             <div class="folio-tint" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
               <div>
-                <div style="font-size:0.85rem;color:var(--ink-muted);">JazzCash · Easypaisa · NayaPay · SadaPay</div>
-                <div class="mono" style="font-size:1.35rem;font-weight:700;">03391221222</div>
+                <div style="font-size:0.8rem;color:var(--ink-muted);">JazzCash · Easypaisa · NayaPay · SadaPay</div>
+                <div class="mono" style="font-size:1.2rem;font-weight:700;">03391221222</div>
               </div>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-account">Copy Number</button>
             </div>
-            <div id="local-requests" style="margin-top:1.25rem;"></div>
+            <div id="local-requests" style="margin-top:1.15rem;"></div>
           </div>
 
           <form id="manual-pay-form">
             <fieldset style="margin-bottom:0;">
-              <legend>Submit Rs. 200 Payment Proof</legend>
+              <legend>Submit PKR 200 Receipt</legend>
               <div class="field">
-                <label for="mp-method">Payment Method</label>
+                <label for="mp-method">Wallet / Bank</label>
                 <select id="mp-method" required>
                   <option value="JazzCash">JazzCash</option>
                   <option value="Easypaisa">Easypaisa</option>
@@ -101,86 +108,90 @@
                   <option value="Bank Transfer">Bank Transfer</option>
                 </select>
               </div>
-              <div class="field">
-                <label for="mp-phone">Your Sender Phone / Account Number</label>
-                <input type="text" id="mp-phone" placeholder="03XXXXXXXXX" required />
+              <div class="grid-2">
+                <div class="field">
+                  <label for="mp-phone">Sender Phone</label>
+                  <input type="text" id="mp-phone" placeholder="03XXXXXXXXX" required />
+                </div>
+                <div class="field">
+                  <label for="mp-tid">Transaction ID</label>
+                  <input type="text" id="mp-tid" placeholder="e.g. 0987654321" required />
+                </div>
               </div>
               <div class="field">
-                <label for="mp-tid">Transaction ID (TID)</label>
-                <input type="text" id="mp-tid" placeholder="e.g. 0987654321" required />
-              </div>
-              <div class="field">
-                <label for="mp-file">Payment Screenshot</label>
+                <label for="mp-file">Receipt Screenshot</label>
                 <input type="file" id="mp-file" accept="image/*" required />
               </div>
-              <img id="mp-preview" class="hidden" alt="Payment screenshot preview" style="width:100%;max-height:180px;object-fit:contain;border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:0.85rem;" />
-              <button type="submit" class="btn btn-primary" id="btn-submit-manual">Submit Proof (Activate in 1 hr)</button>
-              <p id="mp-status" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--accent);"></p>
+              <img id="mp-preview" class="hidden" alt="Payment screenshot preview" style="width:100%;max-height:170px;object-fit:contain;border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:0.8rem;" />
+              <button type="submit" class="btn btn-primary" id="btn-submit-manual">Submit Payment Proof</button>
+              <p id="mp-status" style="margin:0.55rem 0 0;font-size:0.875rem;color:var(--accent);"></p>
             </fieldset>
           </form>
         </div>
       </section>
 
-      <!-- TrustLens Certified Seller Audit & 2x Money-Back Buyer Protection -->
-      <section id="seller-audit" class="folio folio-glow" style="margin-top:2rem;">
+      <!-- Certified Seller Audit -->
+      <section id="seller-audit" class="folio" style="margin-top:1.75rem;">
         <div class="grid-2" style="align-items:start;">
           <div>
-            <span class="stamp stamp-ok">For Online Store Owners · 90-Day Seal</span>
-            <h2 style="margin-top:0.75rem;">TrustLens Certified Seller Audit</h2>
-            <p>
-              Stand out like <strong>Daraz Mall / AliExpress Buyer Protection</strong>. Get your store audited by TrustLens so shoppers see a green Certified Badge directly on your Trust Report and Chrome Extension scans.
+            <span class="stamp stamp-ok">Merchant Verification · 90-Day Seal</span>
+            <h2 style="margin-top:0.7rem;">Certified Seller Audit</h2>
+            <p style="font-size:0.9rem;">
+              Independent online stores can apply for a TrustLens domain, address, and policy audit. Approved merchants display a verified badge on customer Trust Reports and Chrome extension checks.
             </p>
 
-            <div class="folio-tint" style="margin-bottom:0.85rem;">
+            <div class="folio-tint" style="margin-bottom:0.75rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>TrustLens Verified Seller</strong>
-                <span class="mono" style="font-weight:700;color:var(--accent);">PKR 1,500 / 90d</span>
+                <strong>Verified Seller Audit</strong>
+                <span class="mono" style="font-weight:700;">PKR 1,500 / 90d</span>
               </div>
-              <p style="font-size:0.88rem;margin:0.35rem 0 0;">Domain ownership, physical address, and return/shipping policy audit + Verified Seller seal.</p>
+              <p style="font-size:0.85rem;margin:0.3rem 0 0;">Domain ownership, physical address, and return/shipping policy verification.</p>
             </div>
 
-            <div class="folio-tint" style="border-color:var(--ok-border);">
+            <div class="folio-tint">
               <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>2× Money-Back Certified</strong>
+                <strong>2× Buyer Protection Certified</strong>
                 <span class="mono" style="font-weight:700;color:var(--ok);">PKR 3,000 / 90d</span>
               </div>
-              <p style="font-size:0.88rem;margin:0.35rem 0 0;">Full store audit + signed <strong>2× Money-Back Authenticity Pledge</strong>: if a buyer proves counterfeit or non-delivery, the seller refunds double or loses certification.</p>
+              <p style="font-size:0.85rem;margin:0.3rem 0 0;">Full audit plus signed 2× Money-Back Authenticity Pledge for verified counterfeit or non-delivery claims.</p>
             </div>
 
-            <div id="certified-directory" style="margin-top:1.25rem;"></div>
+            <div id="certified-directory" style="margin-top:1.15rem;"></div>
           </div>
 
           <form id="seller-audit-form">
             <fieldset style="margin-bottom:0;">
-              <legend>Apply for Seller Certification</legend>
-              <div class="field">
-                <label for="sa-name">Store / Brand Name</label>
-                <input type="text" id="sa-name" placeholder="e.g. Lahore Leather Co." required />
-              </div>
-              <div class="field">
-                <label for="sa-domain">Store Website / Domain</label>
-                <input type="text" id="sa-domain" placeholder="e.g. lahoreleather.pk" required />
+              <legend>Merchant Audit Application</legend>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="sa-name">Store Name</label>
+                  <input type="text" id="sa-name" placeholder="Lahore Leather Co." required />
+                </div>
+                <div class="field">
+                  <label for="sa-domain">Store Domain</label>
+                  <input type="text" id="sa-domain" placeholder="lahoreleather.pk" required />
+                </div>
               </div>
               <div class="grid-2">
                 <div class="field">
-                  <label for="sa-email">Official Business Email</label>
+                  <label for="sa-email">Business Email</label>
                   <input type="email" id="sa-email" placeholder="support@yourstore.pk" required />
                 </div>
                 <div class="field">
-                  <label for="sa-tier">Certification Tier</label>
+                  <label for="sa-tier">Audit Tier</label>
                   <select id="sa-tier" required>
                     <option value="verified">Verified Seller — PKR 1,500</option>
-                    <option value="guaranteed_2x">2× Money-Back Certified — PKR 3,000</option>
+                    <option value="guaranteed_2x">2× Buyer Protection — PKR 3,000</option>
                   </select>
                 </div>
               </div>
               <div class="field">
-                <label for="sa-address">Physical Business / Warehouse Address</label>
+                <label for="sa-address">Physical Business Address</label>
                 <input type="text" id="sa-address" placeholder="Street, Sector/Block, City" required />
               </div>
               <div class="grid-2">
                 <div class="field">
-                  <label for="sa-method">Payment Method (to 03391221222)</label>
+                  <label for="sa-method">Payment Wallet (03391221222)</label>
                   <select id="sa-method" required>
                     <option value="JazzCash">JazzCash</option>
                     <option value="Easypaisa">Easypaisa</option>
@@ -190,18 +201,18 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label for="sa-tid">Transaction ID (TID)</label>
+                  <label for="sa-tid">Transaction ID</label>
                   <input type="text" id="sa-tid" placeholder="e.g. 9912345678" required />
                 </div>
               </div>
-              <div class="field" style="display:flex;gap:0.55rem;align-items:flex-start;">
-                <input type="checkbox" id="sa-pledge" style="width:auto;margin-top:0.25rem;" />
-                <label for="sa-pledge" style="font-weight:500;font-size:0.88rem;margin:0;">
-                  I agree to the <strong>TrustLens 2× Money-Back Authenticity Pledge</strong> (required for the PKR 3,000 tier) and confirm our business policies are accurate.
+              <div class="field" style="display:flex;gap:0.5rem;align-items:flex-start;">
+                <input type="checkbox" id="sa-pledge" style="width:auto;margin-top:0.2rem;" />
+                <label for="sa-pledge" style="font-weight:500;font-size:0.84rem;margin:0;">
+                  I agree to the 2× Money-Back Authenticity Pledge (required for the PKR 3,000 tier) and confirm our published policies are accurate.
                 </label>
               </div>
-              <button type="submit" class="btn btn-primary" id="btn-submit-seller">Submit Seller Audit Application</button>
-              <p id="sa-status" style="margin:0.6rem 0 0;font-size:0.9rem;color:var(--accent);"></p>
+              <button type="submit" class="btn btn-primary" id="btn-submit-seller">Submit Audit Application</button>
+              <p id="sa-status" style="margin:0.55rem 0 0;font-size:0.875rem;color:var(--accent);"></p>
             </fieldset>
           </form>
         </div>

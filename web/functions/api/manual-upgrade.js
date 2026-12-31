@@ -14,7 +14,7 @@ export async function onRequest(context) {
 
   try {
     const auth = await getAuthenticatedProfile(request, env);
-    if (auth.error) return json({ ok: false, error: auth.error }, auth.status);
+    if (auth.error) return json({ ok: false, code: auth.code, error: auth.error }, auth.status);
 
     const { user, profile } = auth;
 

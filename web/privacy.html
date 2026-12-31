@@ -15,9 +15,12 @@
   <meta property="og:url" content="https://trust-lens-web.vercel.app/privacy.html" />
   <meta property="og:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Privacy Policy — TrustLens" />
+  <meta name="twitter:description" content="How TrustLens handles user accounts, URL scans, Chrome extension storage, and third-party APIs." />
+  <meta name="twitter:image" content="https://trust-lens-web.vercel.app/og-image.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -26,58 +29,47 @@
   <header class="site-header" data-shell-header></header>
 
   <main>
-    <div class="container" style="max-width: 860px;">
-      <span class="eyebrow">Effective December 2026</span>
-      <h1>Privacy <span class="gradient-text">Policy</span></h1>
-      <p style="margin-top:0.65rem;">
-        TrustLens ("we", "our", "us") is committed to protecting your privacy while helping you evaluate online stores and customer reviews. This policy explains what data we collect, how we use it, and your rights.
-      </p>
+    <div class="container" style="max-width: 840px;">
+      <div class="page-header">
+        <span class="eyebrow">Effective December 2026</span>
+        <h1>Privacy Policy</h1>
+        <p>How TrustLens collects, uses, and protects account information, submitted storefront URLs, and Chrome extension data.</p>
+      </div>
 
-      <section class="folio" style="margin-top:1.25rem;">
-        <h2 style="margin-top:0;">1. Information We Collect</h2>
-        <ul style="padding-left:1.25rem;color:var(--ink-secondary);">
-          <li style="margin-bottom:0.45rem;"><strong>Account Information:</strong> Email address, display name, and subscription tier when you create an account.</li>
-          <li style="margin-bottom:0.45rem;"><strong>Submitted Scan Data:</strong> Storefront URLs and any customer reviews (pasted or uploaded via CSV) that you voluntarily submit for analysis.</li>
-          <li style="margin-bottom:0.45rem;"><strong>Chrome Extension Local Data:</strong> Saved/liked websites in the extension's Website Library and theme preferences are stored locally in your browser via <code>chrome.storage.local</code> and are not sold or shared with advertisers.</li>
-          <li><strong>Payment &amp; Seller Audit Records:</strong> Stripe customer/subscription IDs (card numbers are handled exclusively by Stripe and never touch our servers), or manual JazzCash/Easypaisa transaction IDs and screenshots submitted for upgrade or Seller Certification verification.</li>
+      <section class="folio" style="margin-bottom:1rem;">
+        <h2 style="margin-top:0;font-size:1.15rem;">1. Information We Collect</h2>
+        <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin-bottom:0;font-size:0.9rem;">
+          <li style="margin-bottom:0.4rem;"><strong>Account Credentials:</strong> Verified email address, display name, and subscription status managed through Supabase Auth.</li>
+          <li style="margin-bottom:0.4rem;"><strong>Submitted Investigation Data:</strong> Store URLs and customer reviews voluntarily entered or uploaded for analysis.</li>
+          <li style="margin-bottom:0.4rem;"><strong>Extension Local Storage:</strong> Your Saved Website Library and theme settings are stored locally inside your browser (<code>chrome.storage.local</code>) and are never sold to third parties.</li>
+          <li><strong>Billing &amp; Audit Records:</strong> Stripe customer/subscription identifiers (payment card details are processed solely by Stripe) or manual local wallet transaction references submitted for upgrade verification.</li>
         </ul>
       </section>
 
-      <section class="folio" style="margin-top:1.1rem;">
-        <h2 style="margin-top:0;">2. How We Use Information</h2>
-        <ul style="padding-left:1.25rem;color:var(--ink-secondary);">
-          <li style="margin-bottom:0.45rem;">Compute deterministic Website, Product, Review, and Transparency Trust Scores.</li>
-          <li style="margin-bottom:0.45rem;">Save your Trust Passport report history and side-by-side seller comparisons.</li>
-          <li style="margin-bottom:0.45rem;">Verify Premium subscriptions and audit Certified Seller applications.</li>
-          <li>Prevent abuse, enforce fair usage quotas, and maintain platform security.</li>
+      <section class="folio" style="margin-bottom:1rem;">
+        <h2 style="margin-top:0;font-size:1.15rem;">2. How Information Is Used</h2>
+        <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin-bottom:0;font-size:0.9rem;">
+          <li style="margin-bottom:0.4rem;">Generate deterministic Website, Review, Product, and Transparency Trust Reports.</li>
+          <li style="margin-bottom:0.4rem;">Sync saved Trust Passport reports and side-by-side comparisons across sessions.</li>
+          <li style="margin-bottom:0.4rem;">Send account verification and password recovery emails.</li>
+          <li>Manage Premium subscriptions, enforce fair-use quotas, and review Certified Seller applications.</li>
         </ul>
       </section>
 
-      <section class="folio" style="margin-top:1.1rem;">
-        <h2 style="margin-top:0;">3. Third-Party Services &amp; Processors</h2>
-        <p>TrustLens relies on a minimal set of trusted infrastructure providers:</p>
-        <ul style="padding-left:1.25rem;color:var(--ink-secondary);margin-bottom:0;">
-          <li style="margin-bottom:0.4rem;"><strong>Supabase (PostgreSQL &amp; Auth):</strong> Stores user profiles, saved reports, and seller audit records with Row-Level Security.</li>
-          <li style="margin-bottom:0.4rem;"><strong>ICANN RDAP:</strong> Public domain registration lookup used to determine domain age.</li>
-          <li style="margin-bottom:0.4rem;"><strong>Stripe:</strong> Processes card payments in test/sandbox or live mode under Stripe's PCI-DSS compliance.</li>
-          <li><strong>Google Gemini API (Optional):</strong> Only invoked when a signed-in user clicks "Plain-English AI Summary" or runs an extension web-reputation check.</li>
+      <section class="folio" style="margin-bottom:1rem;">
+        <h2 style="margin-top:0;font-size:1.15rem;">3. Infrastructure &amp; Third-Party Processors</h2>
+        <ul style="padding-left:1.2rem;color:var(--ink-secondary);margin-bottom:0;font-size:0.9rem;">
+          <li style="margin-bottom:0.4rem;"><strong>Supabase:</strong> PostgreSQL database and authentication with Row-Level Security.</li>
+          <li style="margin-bottom:0.4rem;"><strong>ICANN RDAP:</strong> Public domain registration lookup for domain age checks.</li>
+          <li style="margin-bottom:0.4rem;"><strong>Stripe:</strong> PCI-DSS compliant subscription checkout and billing portal.</li>
+          <li><strong>Google Gemini API:</strong> Invoked only for authenticated AI report summaries and extension reputation checks.</li>
         </ul>
       </section>
 
-      <section class="folio" style="margin-top:1.1rem;">
-        <h2 style="margin-top:0;">4. Data Retention, Security &amp; Your Rights</h2>
-        <p>
-          We never sell personal data or browsing history. You may clear local reports and your extension Website Library at any time from your browser, or request complete deletion of your Supabase account and saved records by emailing <a href="mailto:24l-0053@qu.edu.pk">24l-0053@qu.edu.pk</a>.
-        </p>
-        <p style="margin-bottom:0;">
-          <strong>Risk-Assessment Disclaimer:</strong> TrustLens reports provide automated, evidence-based risk signals and do not constitute legal advice or a legal finding of fraud.
-        </p>
-      </section>
-
-      <section class="folio-tint" style="margin-top:1.1rem;">
-        <h2 style="margin-top:0;font-size:1.15rem;">5. Contact Us</h2>
-        <p style="margin-bottom:0;">
-          For privacy questions or data removal requests, email <a href="mailto:24l-0053@qu.edu.pk" class="mono">24l-0053@qu.edu.pk</a> or message <a href="https://instagram.com/trustlens.digital" target="_blank" rel="noopener noreferrer" class="mono">@trustlens.digital</a>.
+      <section class="folio-tint">
+        <h2 style="margin-top:0;font-size:1.1rem;">4. Data Deletion &amp; Contact</h2>
+        <p style="font-size:0.9rem;margin-bottom:0;">
+          We do not sell user data or track general browsing activity. To request account or report deletion, email <a href="mailto:24l-0053@qu.edu.pk" class="mono">24l-0053@qu.edu.pk</a> or message <a href="https://instagram.com/trustlens.digital" target="_blank" rel="noopener noreferrer" class="mono">@trustlens.digital</a>.
         </p>
       </section>
     </div>

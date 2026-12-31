@@ -9,6 +9,7 @@
   };
 
   let gateMode = "login";
+  let pendingVerifyEmail = "";
   let activeApiBase = self.TRUSTLENS_CONFIG?.DEFAULT_API_BASE || "https://trust-lens-web.vercel.app";
 
   function el(tag, className, text) {
@@ -23,7 +24,7 @@
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.75");
+    svg.setAttribute("stroke-width", "1.8");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.classList.add("chevron");
@@ -91,7 +92,7 @@
 
     const base = activeApiBase.replace(/\/+$/, "");
     document.getElementById("link-upgrade").href = `${base}/pricing.html`;
-    document.getElementById("link-portal").href = base;
+    document.getElementById("link-portal").href = `${base}/dashboard.html`;
     document.getElementById("link-seller-apply").href = `${base}/pricing.html#seller-audit`;
 
     if (!profile) {
@@ -108,18 +109,19 @@
     accountCard.classList.remove("hidden");
 
     const isPremium = profile.plan === "premium";
+    const dailyLimit = profile.daily_limit ?? 3;
+    const remaining = profile.scans_remaining ?? dailyLimit;
+
     planPill.href = `${base}/pricing.html`;
     planPill.className = `plan-pill${isPremium ? " premium" : ""}`;
-    planPill.textContent = isPremium
-      ? "PREMIUM"
-      : `FREE · ${profile.scans_remaining ?? 5}/${profile.daily_limit ?? 5}`;
+    planPill.textContent = isPremium ? "PREMIUM" : `FREE · ${remaining}/${dailyLimit}`;
 
     const tabChip = document.getElementById("tab-plan-chip");
-    tabChip.textContent = isPremium ? "PREMIUM ACTIVE" : "FREE ACCOUNT";
+    tabChip.textContent = isPremium ? "PREMIUM ACTIVE" : "FREE PLAN";
     document.getElementById("cfg-user-email").textContent = profile.email || "";
     document.getElementById("cfg-user-plan").textContent = isPremium
-      ? `Plan: Premium (Active until ${String(profile.premium_expires_at || "").slice(0, 10) || "30d"})`
-      : `Plan: Free (${profile.scans_remaining ?? 5} of ${profile.daily_limit ?? 5} daily checks remaining)`;
+      ? `Plan: Premium (Unlimited checks${profile.premium_expires_at ? ` · until ${String(profile.premium_expires_at).slice(0, 10)}` : ""})`
+      : `Plan: Free (${remaining} of ${dailyLimit} daily AI checks remaining)`;
   }
 
   function setHero(stateName, pillText, titleText, subText, verifiedInfo = null, score = null) {
@@ -150,7 +152,7 @@
     sub.textContent = subText;
 
     if (verifiedInfo) {
-      vPill.textContent = `Verified · ${verifiedInfo.badgeDate || "90d"}`;
+      vPill.textContent = `TrustLens ${verifiedInfo.badgeDate || "Verified"}`;
       vPill.classList.remove("hidden");
     } else {
       vPill.classList.add("hidden");
@@ -163,15 +165,14 @@
     if (!report) return;
 
     const items = [
-      { val: report.metrics.domainAgeLabel, lbl: "Seller/Age" },
+      { val: report.metrics.domainAgeLabel, lbl: "Domain / Shop" },
       { val: report.metrics.reviewCountLabel || String(report.metrics.reviewCount), lbl: "Ratings" },
-      { val: String(report.metrics.duplicateCount), lbl: "Overlap" },
-      { val: String(report.metrics.aiCueCount), lbl: "AI Cues" }
+      { val: String(report.metrics.duplicateCount), lbl: "Duplicates" },
+      { val: String(report.metrics.aiCueCount), lbl: "Promo Cues" }
     ];
 
-    items.forEach((m, idx) => {
+    items.forEach((m) => {
       const cap = el("div", "metric-cap");
-      cap.style.setProperty("--idx", idx);
       cap.appendChild(el("div", "metric-val", m.val));
       cap.appendChild(el("div", "metric-lbl", m.lbl));
       row.appendChild(cap);
@@ -187,14 +188,13 @@
     if (message) {
       const note = el("p", "body-copy", message);
       note.style.textAlign = "center";
+      note.style.marginTop = "4px";
       stack.appendChild(note);
     }
   }
 
-  function createDrawer({ title, dotState, open = false, index = 0, buildBody }) {
+  function createDrawer({ title, dotState, open = false, buildBody }) {
     const drawer = el("section", `drawer${open ? " open" : ""}`);
-    drawer.style.setProperty("--idx", index);
-
     const btn = el("button", "drawer-trigger");
     btn.type = "button";
     const left = el("span", "drawer-left");
@@ -229,9 +229,9 @@
     const targetLabel = getDisplayTarget(snapshot, rdap);
     const dbKey = getStoreDbKey(snapshot, rdap);
 
-    const headline = ai?.headline || (aiPending ? "Checking store & web signals..." : targetLabel);
+    const headline = ai?.headline || (aiPending ? "Evaluating store & web signals..." : targetLabel);
     const subLine = aiPending
-      ? `${targetLabel} — Analyzing seller & reviews`
+      ? `${targetLabel} — Running deterministic & reputation checks`
       : snapshot?.detectedPrice
         ? `${targetLabel} · ${snapshot.detectedPrice}`
         : targetLabel;
@@ -250,21 +250,21 @@
 
     const stack = document.getElementById("results-stack");
     stack.innerHTML = "";
-    let idx = 0;
 
-    // Limit Reached Upgrade Prompt
+    // Free Daily Limit Prompt
     if (!aiPending && aiResult?.limitReached) {
-      const upCard = el("div", "glass-card");
+      const limitCount = aiResult.dailyLimit || 3;
+      const upCard = el("div", "card");
       upCard.style.borderColor = "var(--warn-border)";
-      upCard.appendChild(el("div", "signal-title", "Daily Free Limit Reached (5/5)"));
+      upCard.appendChild(el("div", "signal-title", `Daily Free AI Limit Reached (${limitCount}/${limitCount})`));
       upCard.appendChild(
         el(
           "p",
           "body-copy",
-          "Upgrade to Premium for Rs. 200/month (send to 03391221222 & upload screenshot) for unlimited AI & live Trustpilot/Reddit checks."
+          "Deterministic domain and review signals below remain active. Upgrade to Premium (PKR 200/month) for unlimited AI reputation checks."
         )
       );
-      const upLink = el("a", "btn btn-primary btn-pill full-w", "Upgrade for Rs. 200 / mo");
+      const upLink = el("a", "btn btn-primary full-w", "View Premium Plans");
       upLink.href = `${activeApiBase.replace(/\/+$/, "")}/pricing.html`;
       upLink.target = "_blank";
       upLink.rel = "noopener noreferrer";
@@ -272,21 +272,41 @@
       stack.appendChild(upCard);
     }
 
-    // 1. Web Reputation Drawer
+    // 1. Seller & Review Evidence Drawer (Prioritized clearly!)
+    const hasWarn = localReport.findings.some((f) => f.level === "warn");
+    stack.appendChild(
+      createDrawer({
+        title: "Store & Review Signals",
+        dotState: hasWarn ? "warn" : "ok",
+        open: true,
+        buildBody: (body) => {
+          if (ai?.sellerPoints?.length) appendBullets(body, ai.sellerPoints);
+          localReport.findings.forEach((f) => {
+            const sig = el("div", `signal-item ${f.level}`);
+            sig.appendChild(el("div", "signal-title", f.title));
+            sig.appendChild(el("div", "signal-detail", f.detail));
+            body.appendChild(sig);
+          });
+        }
+      })
+    );
+
+    // 2. Web Reputation Drawer
     if (aiPending) {
       stack.appendChild(el("div", "skeleton-card"));
     } else {
       stack.appendChild(
         createDrawer({
-          title: "Web Reputation (Trustpilot · Reddit)",
+          title: "External Reputation (Trustpilot · Reddit)",
           dotState: ai?.webComplaintsFound ? "warn" : "info",
           open: true,
-          index: idx++,
           buildBody: (body) => {
             if (ai?.webPoints?.length) {
               appendBullets(body, ai.webPoints);
             } else if (aiResult && !aiResult.ok && !aiResult.limitReached) {
-              body.appendChild(el("p", "body-copy", aiResult.error || "Web check unavailable."));
+              body.appendChild(el("p", "body-copy", aiResult.error || "External reputation summary unavailable."));
+            } else {
+              body.appendChild(el("p", "body-copy", "Verify independent buyer feedback using the direct links below."));
             }
 
             const chips = el("div", "source-chips");
@@ -303,7 +323,7 @@
               [
                 { label: "Trustpilot", url: `https://www.trustpilot.com/search?query=${encodeURIComponent(q)}` },
                 { label: "Reddit", url: `https://www.reddit.com/search/?q=${encodeURIComponent(q)}` },
-                { label: "Google", url: `https://www.google.com/search?q=${encodeURIComponent(`"${q}" reviews OR scam`)}` }
+                { label: "Google Reviews", url: `https://www.google.com/search?q=${encodeURIComponent(`"${q}" reviews`)}` }
               ].forEach((item) => {
                 const a = el("a", "source-chip", item.label);
                 a.href = item.url;
@@ -318,20 +338,19 @@
       );
     }
 
-    // 2. AI Content & Product Photos Drawer
+    // 3. Product Photos & AI Cues Drawer
     if (!aiPending && (ai?.aiPoints?.length || snapshot?.images?.length)) {
       stack.appendChild(
         createDrawer({
-          title: "AI Content & Product Photos",
+          title: "Product Photos & Content Cues",
           dotState: localReport.metrics.aiCueCount >= 3 ? "warn" : "info",
           open: Boolean(ai?.aiPoints?.length),
-          index: idx++,
           buildBody: (body) => {
             if (ai?.aiPoints?.length) {
               appendBullets(body, ai.aiPoints);
             } else {
               body.appendChild(
-                el("p", "body-copy", "Use Lens Check below on any product photo to verify originality.")
+                el("p", "body-copy", "Run reverse-image checks below to see if product photos appear on other sites.")
               );
             }
 
@@ -341,7 +360,7 @@
                 const card = el("div", "thumb-pill");
                 const img = document.createElement("img");
                 img.src = src;
-                img.alt = "Product image";
+                img.alt = "Product listing photo";
                 card.appendChild(img);
                 const lens = el("a", "", "Lens Check");
                 lens.href = `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(src)}`;
@@ -357,39 +376,18 @@
       );
     }
 
-    // 3. Seller & Review Signals Drawer
-    const hasWarn = localReport.findings.some((f) => f.level === "warn");
-    stack.appendChild(
-      createDrawer({
-        title: "Seller & Review Signals",
-        dotState: hasWarn ? "warn" : "ok",
-        open: hasWarn,
-        index: idx++,
-        buildBody: (body) => {
-          if (ai?.sellerPoints?.length) appendBullets(body, ai.sellerPoints);
-          localReport.findings.forEach((f) => {
-            const sig = el("div", `signal-item ${f.level}`);
-            sig.appendChild(el("div", "signal-title", f.title));
-            sig.appendChild(el("div", "signal-detail", f.detail));
-            body.appendChild(sig);
-          });
-        }
-      })
-    );
-
-    // 4. Community User Reviews Drawer
+    // 4. Buyer Notes Drawer
     const userReviews = storeData?.reviews || [];
     stack.appendChild(
       createDrawer({
-        title: `User Reviews (${userReviews.length})`,
+        title: `Saved Notes (${userReviews.length})`,
         dotState: userReviews.length ? "ok" : "info",
         open: false,
-        index: idx++,
         buildBody: (body) => {
           const listWrap = el("div", "");
           if (userReviews.length === 0) {
             listWrap.appendChild(
-              el("p", "body-copy", `No TrustLens user reviews for ${targetLabel} yet. Add yours below.`)
+              el("p", "body-copy", `No buyer notes saved for ${targetLabel} yet.`)
             );
           } else {
             userReviews.slice(0, 4).forEach((rev) => {
@@ -421,12 +419,12 @@
           });
           const commentInput = document.createElement("input");
           commentInput.type = "text";
-          commentInput.placeholder = "Short experience (e.g. arrived genuine)...";
+          commentInput.placeholder = "Add a quick note about this seller...";
           commentInput.required = true;
           row.appendChild(select);
           row.appendChild(commentInput);
 
-          const submitBtn = el("button", "btn btn-primary btn-pill", "Post Review");
+          const submitBtn = el("button", "btn btn-primary", "Save Note");
           submitBtn.type = "submit";
           form.appendChild(row);
           form.appendChild(submitBtn);
@@ -436,7 +434,6 @@
             const comment = commentInput.value.trim();
             if (!comment) return;
             submitBtn.disabled = true;
-            submitBtn.textContent = "Posting...";
             const res = await sendMessage({
               type: "SUBMIT_REVIEW",
               payload: { target: dbKey, rating: select.value, comment }
@@ -447,7 +444,6 @@
               renderFullResults(false);
             } else {
               submitBtn.disabled = false;
-              submitBtn.textContent = res?.error || "Retry";
             }
           });
           body.appendChild(form);
@@ -455,13 +451,12 @@
       })
     );
 
-    // 5. Practical Next Steps Drawer
+    // 5. Recommended Next Steps Drawer
     stack.appendChild(
       createDrawer({
-        title: "Next Steps",
+        title: "Recommended Next Steps",
         dotState: "ok",
         open: true,
-        index: idx++,
         buildBody: (body) => {
           const list = el("ol", "steps-list");
           const steps = ai?.nextSteps?.length ? ai.nextSteps : localReport.nextSteps;
@@ -469,7 +464,8 @@
           body.appendChild(list);
 
           const shareRow = el("div", "share-row");
-          const copyBtn = el("button", "chip-btn", "Share Summary");
+          const copyBtn = el("button", "chip-btn", "Copy Summary");
+          copyBtn.type = "button";
           copyBtn.addEventListener("click", async () => {
             const txt = window.TrustLensAnalyzer.formatReportForClipboard(
               snapshot?.title,
@@ -480,8 +476,8 @@
             await navigator.clipboard.writeText(txt);
             copyBtn.textContent = "Copied";
             setTimeout(() => {
-              copyBtn.textContent = "Share Summary";
-            }, 1800);
+              copyBtn.textContent = "Copy Summary";
+            }, 1600);
           });
           shareRow.appendChild(copyBtn);
           body.appendChild(shareRow);
@@ -495,13 +491,13 @@
     currentRun.aiResult = null;
     currentRun.storeData = null;
     document.getElementById("metrics-row").innerHTML = "";
-    setHero("scanning", "Scanning...", "Inspecting storefront", "Reading seller, reviews & database");
-    renderLoadingSkeletons("Checking seller & product evidence...");
+    setHero("scanning", "Scanning...", "Inspecting active tab", "Checking domain age, policies & seller signals");
+    renderLoadingSkeletons("Evaluating storefront evidence...");
 
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id || !tab.url || !/^https?:\/\//i.test(tab.url)) {
-        setHero("info", "Ready", "Open any store or Daraz item", "Or check a @handle / link above");
+        setHero("info", "Ready", "Open any online store or listing", "Or inspect a domain / @handle above");
         document.getElementById("results-stack").innerHTML = "";
         return;
       }
@@ -514,7 +510,7 @@
       if (runId !== currentRun.id) return;
       const snapshot = execRes?.[0]?.result;
       if (!snapshot) {
-        setHero("info", "Unavailable", "Page blocked extraction", "Use 'Check @handle or link' above");
+        setHero("info", "Restricted Page", "Browser blocked script access", "Use 'Check domain / @handle' above");
         document.getElementById("results-stack").innerHTML = "";
         return;
       }
@@ -559,6 +555,9 @@
       if (aiResult?.authRequired) {
         await sendMessage({ type: "AUTH_LOGOUT" });
         updateAccountUi(null);
+        if (aiResult.code === "EMAIL_NOT_VERIFIED") {
+          document.getElementById("gate-status").textContent = aiResult.error || "Please verify your email address.";
+        }
         return;
       }
 
@@ -576,7 +575,7 @@
       renderFullResults(false);
     } catch (err) {
       if (runId !== currentRun.id) return;
-      setHero("warn", "Notice", "Could not inspect tab", err.message);
+      setHero("warn", "Notice", "Could not inspect this tab", err.message);
       document.getElementById("results-stack").innerHTML = "";
     }
   }
@@ -589,8 +588,8 @@
     currentRun.aiResult = null;
     currentRun.storeData = null;
     document.getElementById("metrics-row").innerHTML = "";
-    setHero("scanning", "Checking...", `Checking ${parsed.value}`, "Running domain & database check");
-    renderLoadingSkeletons("Checking store records & reputation...");
+    setHero("scanning", "Checking...", `Checking ${parsed.value}`, "Querying RDAP & merchant records");
+    renderLoadingSkeletons("Checking domain registration & reputation...");
 
     const rdap = parsed.domain
       ? await sendMessage({ type: "LOOKUP_RDAP", hostname: parsed.domain })
@@ -658,30 +657,76 @@
     renderFullResults(false);
   }
 
-  // Auth Gate Handlers
+  // Auth Gate & Email Verification Handlers
   function setGateMode(mode) {
     gateMode = mode;
     const isSignup = mode === "signup";
-    document.getElementById("gate-tab-login").className = `btn ${isSignup ? "btn-glass" : "btn-primary"} btn-pill`;
-    document.getElementById("gate-tab-signup").className = `btn ${isSignup ? "btn-primary" : "btn-glass"} btn-pill`;
+    document.getElementById("gate-form-wrap").classList.remove("hidden");
+    document.getElementById("gate-verify-pending").classList.add("hidden");
+    document.getElementById("gate-resend-wrap").classList.add("hidden");
+    document.getElementById("gate-status").textContent = "";
+
+    document.getElementById("gate-tab-login").classList.toggle("active", !isSignup);
+    document.getElementById("gate-tab-signup").classList.toggle("active", isSignup);
     document.getElementById("gate-name-wrap").classList.toggle("hidden", !isSignup);
     document.getElementById("gate-title").textContent = isSignup
-      ? "Create free TrustLens account"
+      ? "Create your TrustLens account"
       : "Sign in to TrustLens";
-    document.getElementById("gate-submit").textContent = isSignup ? "Create Account" : "Log In";
+    document.getElementById("gate-submit").textContent = isSignup ? "Create Account" : "Sign In";
   }
 
   document.getElementById("gate-tab-login").addEventListener("click", () => setGateMode("login"));
   document.getElementById("gate-tab-signup").addEventListener("click", () => setGateMode("signup"));
 
+  async function resendExtensionVerification(emailToUse, statusNode, btnNode) {
+    const email = (emailToUse || document.getElementById("gate-email").value || "").trim();
+    if (!email) {
+      statusNode.textContent = "Enter your email address first.";
+      return;
+    }
+    const base = activeApiBase.replace(/\/+$/, "");
+    const orig = btnNode.textContent;
+    btnNode.disabled = true;
+    btnNode.textContent = "Sending...";
+    try {
+      const resp = await fetch(`${base}/api/auth`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "resend_verification", email, redirectOrigin: base })
+      });
+      const data = await resp.json().catch(() => ({}));
+      statusNode.textContent = data.message || data.error || "Verification link requested.";
+    } catch (err) {
+      statusNode.textContent = err.message;
+    } finally {
+      btnNode.disabled = false;
+      btnNode.textContent = orig;
+    }
+  }
+
+  document.getElementById("btn-gate-resend").addEventListener("click", (e) => {
+    resendExtensionVerification(pendingVerifyEmail, document.getElementById("gate-status"), e.target);
+  });
+
+  document.getElementById("btn-pending-resend").addEventListener("click", (e) => {
+    resendExtensionVerification(pendingVerifyEmail, document.getElementById("gate-pending-msg"), e.target);
+  });
+
+  document.getElementById("btn-pending-back").addEventListener("click", () => {
+    setGateMode("login");
+  });
+
   document.getElementById("gate-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = document.getElementById("gate-submit");
     const status = document.getElementById("gate-status");
+    const resendWrap = document.getElementById("gate-resend-wrap");
     btn.disabled = true;
+    resendWrap.classList.add("hidden");
     status.textContent = gateMode === "signup" ? "Creating account..." : "Signing in...";
 
     const base = activeApiBase.replace(/\/+$/, "");
+    const email = document.getElementById("gate-email").value.trim();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
 
@@ -693,8 +738,9 @@
         body: JSON.stringify({
           action: gateMode === "signup" ? "signup" : "login",
           fullName: document.getElementById("gate-name").value.trim(),
-          email: document.getElementById("gate-email").value.trim(),
-          password: document.getElementById("gate-pass").value
+          email,
+          password: document.getElementById("gate-pass").value,
+          redirectOrigin: base
         })
       });
 
@@ -707,11 +753,25 @@
       }
 
       if (!data) {
-        status.textContent = `Server returned HTTP ${resp.status} (not JSON). Make sure trustlens-vercel is deployed to ${base}.`;
+        status.textContent = `Server returned HTTP ${resp.status} (non-JSON).`;
         return;
       }
       if (!resp.ok || !data.ok) {
         status.textContent = data.error || `Authentication failed (HTTP ${resp.status}).`;
+        if (data.code === "EMAIL_NOT_VERIFIED") {
+          pendingVerifyEmail = data.email || email;
+          resendWrap.classList.remove("hidden");
+        }
+        return;
+      }
+
+      if (data.verificationRequired) {
+        pendingVerifyEmail = data.email || email;
+        document.getElementById("gate-pending-email").textContent = pendingVerifyEmail;
+        document.getElementById("gate-pending-msg").textContent = "";
+        document.getElementById("gate-form-wrap").classList.add("hidden");
+        document.getElementById("gate-verify-pending").classList.remove("hidden");
+        status.textContent = "";
         return;
       }
 
@@ -734,7 +794,7 @@
     }
   });
 
-  // Website Library (Liked & Trusted Stores)
+  // Saved Website Library
   async function loadLibrary() {
     const { tlLibrary } = await chrome.storage.local.get(["tlLibrary"]);
     return Array.isArray(tlLibrary) ? tlLibrary : [];
@@ -764,10 +824,12 @@
     container.innerHTML = "";
 
     if (!items.length) {
-      const empty = el("div", "glass-card");
+      const empty = el("div", "card");
+      empty.appendChild(el("div", "signal-title", "Your store library is empty"));
       empty.appendChild(
-        el("p", "body-copy", "No saved websites yet. Click Save while inspecting any store you like.")
+        el("p", "body-copy", "Click Save while inspecting any store to bookmark it here with its Trust Score.")
       );
+      empty.lastChild.style.marginBottom = "0";
       container.appendChild(empty);
       return;
     }
@@ -784,7 +846,7 @@
 
       const actions = el("div", "lib-actions");
       if (item.url && /^https?:\/\//i.test(item.url)) {
-        const openLink = el("a", "source-chip", "Visit");
+        const openLink = el("a", "source-chip", "Visit Store");
         openLink.href = item.url;
         openLink.target = "_blank";
         openLink.rel = "noopener noreferrer";
@@ -837,9 +899,8 @@
     await renderLibrary();
   });
 
-  // Pill Tabs
-  const pillNav = document.querySelector(".pill-nav");
-  document.querySelectorAll(".pill-tab").forEach((tabBtn, idx) => {
+  // Segmented Tabs
+  document.querySelectorAll(".pill-tab").forEach((tabBtn) => {
     tabBtn.addEventListener("click", () => {
       document.querySelectorAll(".pill-tab").forEach((t) => {
         t.classList.remove("active");
@@ -848,8 +909,6 @@
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
       tabBtn.classList.add("active");
       tabBtn.setAttribute("aria-selected", "true");
-      pillNav.classList.toggle("tab-1", idx === 1);
-      pillNav.classList.toggle("tab-2", idx === 2);
       document.getElementById(`view-${tabBtn.dataset.tab}`).classList.add("active");
       if (tabBtn.dataset.tab === "library") renderLibrary();
     });
@@ -916,13 +975,13 @@
     await chrome.storage.local.set({ customApiBase });
     activeApiBase = customApiBase || self.TRUSTLENS_CONFIG.DEFAULT_API_BASE;
     const msg = document.getElementById("settings-status");
-    msg.textContent = "Backend URL saved!";
+    msg.textContent = "Endpoint saved.";
     const { tlProfile } = await chrome.storage.local.get(["tlProfile"]);
     updateAccountUi(tlProfile || null);
     setTimeout(() => {
       msg.textContent = "";
       closeSettingsSheet();
-    }, 650);
+    }, 600);
   });
 
   async function boot() {
@@ -932,7 +991,7 @@
       "tlAccessToken",
       "tlProfile"
     ]);
-    document.documentElement.dataset.theme = data.theme || "dark";
+    document.documentElement.dataset.theme = data.theme || "light";
     activeApiBase = data.customApiBase || self.TRUSTLENS_CONFIG.DEFAULT_API_BASE;
     document.getElementById("cfg-api-base").value = data.customApiBase || "";
 
@@ -944,10 +1003,11 @@
     updateAccountUi(data.tlProfile || null);
     inspectCurrentTab(false);
 
-    // Sync latest plan status silently in case Rs. 200 payment was just approved
     const refreshed = await sendMessage({ type: "AUTH_REFRESH_PROFILE" });
     if (refreshed?.ok && refreshed.profile) {
       updateAccountUi(refreshed.profile);
+    } else if (refreshed?.status === 401 || refreshed?.code === "EMAIL_NOT_VERIFIED") {
+      updateAccountUi(null);
     }
   }
 
