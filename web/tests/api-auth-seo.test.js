@@ -449,7 +449,7 @@ test("Email Verification Flow: signup requires inbox confirmation, blocks unveri
   );
 });
 
-test("SEO & Semantic HTML Integrity: all 12 web pages preserve titles, canonicals, OG/Twitter tags, single H1, and Search Console verification", () => {
+test("SEO & Semantic HTML Integrity: all 13 web pages preserve titles, canonicals, OG/Twitter tags, single H1, and Search Console verification", () => {
   const expectedPages = [
     "index.html",
     "scan.html",
@@ -458,6 +458,7 @@ test("SEO & Semantic HTML Integrity: all 12 web pages preserve titles, canonical
     "detective.html",
     "methodology.html",
     "pricing.html",
+    "extension.html",
     "login.html",
     "signup.html",
     "contact.html",
@@ -504,6 +505,7 @@ test("SEO & Semantic HTML Integrity: all 12 web pages preserve titles, canonical
   assert.ok(fs.existsSync(path.join(WEB_DIR, "sitemap.xml")));
   assert.ok(fs.existsSync(path.join(WEB_DIR, "robots.txt")));
   assert.ok(fs.existsSync(path.join(WEB_DIR, "googleaada94683fa94fae.html")));
+  assert.ok(fs.existsSync(path.join(WEB_DIR, "downloads", "trustlens-extension.zip")));
 });
 
 test("Account-Bound Library & Shared Community Reviews: library isolates per user while community reviews help all users", async () => {
