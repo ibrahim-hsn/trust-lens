@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustLens — Technical &amp; Product Presentation (12 Slides)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0f172a;
+      --bg-slide: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --ink-1: #0f172a;
+      --ink-2: #334155;
+      --ink-3: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0f766e;
+      --accent-bg: #f0fdfa;
+      --accent-border: #99f6e4;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-canvas);
+      color: var(--ink-1);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 100;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #14b8a6;
+      width: 8.333%;
+      transition: width 0.22s ease;
+    }
+
+    .deck {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: 100vw;
+      height: 100vh;
+      max-width: calc(100vh * 16 / 9);
+      max-height: calc(100vw * 9 / 16);
+      background: var(--bg-slide);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 42px 54px 62px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg-slide);
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    /* Slide Header */
+    .slide-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .brand-mini-box {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: #0f172a;
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-mini-box svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    h1 {
+      font-size: clamp(28px, 3.1vw, 42px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--ink-1);
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: clamp(22px, 2.3vw, 31px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: var(--ink-1);
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink-1);
+      margin-bottom: 6px;
+    }
+
+    .lead {
+      font-size: clamp(14px, 1.25vw, 17px);
+      color: var(--ink-2);
+      line-height: 1.5;
+      max-width: 78ch;
+      margin-bottom: 18px;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* Grids */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 24px;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .cols-2-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .cols-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    /* Cards */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel-subtle {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .bullet-clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bullet-clean li {
+      position: relative;
+      padding-left: 16px;
+      font-size: clamp(12.5px, 1.05vw, 14.5px);
+      line-height: 1.48;
+      color: var(--ink-2);
+    }
+
+    .bullet-clean li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .bullet-clean strong {
+      color: var(--ink-1);
+    }
+
+    /* Browser / Popup Screenshot Frames */
+    .shot-frame {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+    }
+
+    .shot-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #cbd5e1; }
+
+    .shot-frame img {
+      width: 100%;
+      height: auto;
+      max-height: 360px;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+    }
+
+    .ext-shot-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .ext-shot-wrap img {
+      height: 395px;
+      width: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Tags & Code Blocks */
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+    }
+    .tag-teal { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+    .tag-ok { background: var(--ok-bg); border-color: #bbf7d0; color: var(--ok); }
+    .tag-warn { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+    .tag-danger { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* Tables */
+    table.spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table.spec-table th,
+    table.spec-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.spec-table th {
+      background: var(--bg-subtle);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-3);
+    }
+
+    table.spec-table tr:last-child td { border-bottom: none; }
+
+    /* Metric Tiles */
+    .metric-big {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink-1);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 195px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Architecture Flow Nodes */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: 1fr 30px 1.05fr 30px 1.2fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .arch-arrow {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--ink-3);
+    }
+
+    /* Controls Bar */
+    .deck-footer {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 12px;
+      z-index: 100;
+    }
+
+    .ctrl-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .ctrl-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    @media print {
+      @page { size: 16in 9in; margin: 0; }
+      body { background: #fff; overflow: visible; }
+      .progress-track, .deck-footer { display: none !important; }
+      .deck { position: static; max-width: none; max-height: none; width: 100%; height: auto; box-shadow: none; }
+      .slide {
+        position: relative;
+        display: flex !important;
+        width: 16in;
+        height: 9in;
+        page-break-after: always;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide active">
+      <div class="slide-top">
+        <span class="kicker">Engineering &amp; Product Review</span>
+        <span class="brand-mini">
+          <span class="brand-mini-box"><svg viewBox="0 0 64 64" fill="none"><circle cx="28" cy="28" r="15" stroke="#fff" stroke-width="6"/><line x1="39.5" y1="39.5" x2="52" y2="52" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M21.5 28.5l4.8 4.8 9.2-9.8" stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          TrustLens
+        </span>
+      </div>
+      <div class="slide-body">
+        <div class="cols-2">
+          <div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+              <span class="tag tag-teal">Web SaaS + Chrome MV3</span>
+              <span class="tag">15-Table PostgreSQL</span>
+              <span class="tag">11 Serverless APIs</span>
+            </div>
+            <h1>TrustLens</h1>
+            <p class="lead" style="margin-bottom:16px;">
+              Explainable e-commerce store and review verification. Deterministic 4-pillar risk scoring paired with ICANN RDAP domain checks, policy extraction, and shared community intelligence.
+            </p>
+            <div class="panel-subtle" style="font-size:12.5px;line-height:1.6;">
+              <div><strong>Production:</strong> <span class="mono">https://trust-lens-web.vercel.app</span></div>
+              <div><strong>Repository:</strong> <span class="mono">github.com/ibrahim-hsn/trust-lens</span></div>
+              <div style="margin-top:6px;color:var(--ink-3);">Ibrahim Bin Hassan · Fatima Hassan · Abdul Hadi</div>
+            </div>
+          </div>
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>trust-lens-web.vercel.app</span></div>
+            <img src="./assets/shot-web-home.png" alt="TrustLens Web Application Homepage" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEM -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">01 / Problem Definition</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Failure Modes in Existing Consumer Tools</span>
+      </div>
+      <div class="slide-body">
+        <h2>Why shoppers and existing tools fail to catch deceptive storefronts</h2>
+        <p class="lead">Modern fraudulent stores use valid TLS certificates and polished Shopify/WooCommerce themes while concealing structural and behavioral anomalies.</p>
+        <div class="cols-3">
+          <div class="panel">
+            <span class="tag tag-danger" style="margin-bottom:10px;">Storefront Deception</span>
+            <h3>Surface Credibility</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li>14-day-old domains advertising <strong>80–90% flash discounts</strong> and resetting countdown timers.</li>
+              <li>Missing physical addresses, refund rules, or mismatched contact domains.</li>
+              <li>Bulk-imported or AI-templated 5-star review bursts posted inside 48 hours.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag tag-warn" style="margin-bottom:10px;">Gap in Link Scanners</span>
+            <h3>Malware-Only Scope</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li>Safe Browsing and antivirus blacklists detect <strong>phishing/malware payloads</strong>, not deceptive retail practices.</li>
+              <li>Newly registered dropshipping domains pass URL threat checks cleanly.</li>
+              <li>Zero inspection of policy completeness or review text duplication.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag tag-warn" style="margin-bottom:10px;">Gap in AI Wrappers</span>
+            <h3>Non-Deterministic Scores</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li>Prompt-only LLM detectors return <strong>different percentages on repeat runs</strong>.</li>
+              <li>Opaque outputs lack verifiable DOM, RDAP, or statistical proof.</li>
+              <li>Expensive per-scan latency and vulnerable to prompt injection from page text.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: ARCHITECTURAL PRINCIPLE -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">02 / Engineering Principle</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Deterministic Core vs. LLM Presentation</span>
+      </div>
+      <div class="slide-body">
+        <h2>Strict boundary: deterministic rules compute scores; AI only summarizes</h2>
+        <p class="lead">Separating scoring logic from generative summarization guarantees reproducibility, sub-5ms execution, and zero black-box deductions.</p>
+        <div class="cols-2-equal">
+          <div class="panel">
+            <span class="tag tag-teal" style="margin-bottom:10px;">Core Engine (src/js/engine/*)</span>
+            <h3>Deterministic Rule &amp; NLP Pipeline</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Reproducible:</strong> Identical URL + review inputs always output the exact same 0–100 score.</li>
+              <li><strong>Itemized Evidence Cards:</strong> Every deduction emits <span class="mono">{ ruleCode, pointsDelta, severity, evidence }</span>.</li>
+              <li><strong>Zero Auth Gate for Web Scans:</strong> Runs in <span class="mono">~2.6 ms</span> with zero LLM token cost, allowing unlimited guest scans.</li>
+              <li><strong>Isomorphic ES6:</strong> Runs identically in browser views and Node.js automated test suites.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag" style="margin-bottom:10px;">Presentation Layer (/api/explain &amp; /api/inspect)</span>
+            <h3>Bounded Gemini Summarization</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Read-Only Summary:</strong> Translates structured rule outputs into 3–4 neutral plain-English sentences.</li>
+              <li><strong>Never Alters Weights:</strong> Cannot override or invent numeric score deductions.</li>
+              <li><strong>Authenticated &amp; Quota-Guarded:</strong> Protected by verified-email JWT validation.</li>
+              <li><strong>Risk Assessment Framing:</strong> Presents observable evidence rather than legal declarations of fraud.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: WEB INVESTIGATION & REPORT -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">03 / Web Platform UX</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Single-URL Investigation &amp; Visual Forensics</span>
+      </div>
+      <div class="slide-body">
+        <div class="cols-2">
+          <div>
+            <h2>From URL submission to verifiable Evidence Cards</h2>
+            <ul class="bullet-clean" style="margin-top:12px;">
+              <li><strong>1.2 MB Storefront &amp; JSON-LD Parser:</strong> Avoids premature HTML truncation so footer policies (<span class="mono">MerchantReturnPolicy</span>, <span class="mono">OfferShippingDetails</span>, <span class="mono">PostalAddress</span>) are reliably captured.</li>
+              <li><strong>Homepage Fallback:</strong> Automatically probes origin root (<span class="mono">/</span>) if a deep catalog URL omits global footer links.</li>
+              <li><strong>Visual Forensics:</strong> Interactive <strong>Review DNA</strong> similarity grid, <strong>Domain vs. Review Timeline</strong>, and 7-pattern <strong>Scam Bingo</strong>.</li>
+              <li><strong>Export &amp; Sync:</strong> Print-optimized PDF stylesheet + 1-click Save to Account Library.</li>
+            </ul>
+          </div>
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>trust-lens-web.vercel.app/report.html</span></div>
+            <img src="./assets/shot-web-report.png" alt="TrustLens Investigation Report UI" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: CHROME EXTENSION -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">04 / Companion Extension</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Chrome Manifest V3 Architecture</span>
+      </div>
+      <div class="slide-body">
+        <div class="cols-2">
+          <div>
+            <h2>In-context inspection with marketplace seller isolation</h2>
+            <ul class="bullet-clean" style="margin-top:12px;">
+              <li><strong>On-Demand DOM Extraction (<span class="mono">content.js</span>):</strong> Injected via <span class="mono">activeTab</span> + <span class="mono">chrome.scripting</span> only on user click — zero background browsing tracking.</li>
+              <li><strong>Multi-Vendor Marketplace Awareness:</strong> On Daraz, Amazon, and AliExpress, isolates the <strong>third-party seller name and positive rating %</strong> (<span class="mono">daraz:seller</span>) instead of scoring the parent platform domain.</li>
+              <li><strong>Reverse-Image Verification:</strong> Extracts primary product photos for 1-click Google Lens originality checks.</li>
+              <li><strong>Unified Backend State:</strong> Syncs JWT session, saved Store Library, Certified badges, and Community Reviews with the web app.</li>
+            </ul>
+          </div>
+          <div class="ext-shot-wrap">
+            <img src="./assets/shot-ext-popup.png" alt="TrustLens Chrome Extension Popup" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: SYSTEM ARCHITECTURE -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">05 / System Architecture</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Monorepo &amp; Portable Serverless Adapter</span>
+      </div>
+      <div class="slide-body">
+        <h2>Full-stack serverless monorepo with zero bundler lock-in</h2>
+        <div class="arch-flow" style="margin-top:12px;">
+          <div class="panel">
+            <span class="tag tag-teal">Clients</span>
+            <h3 style="margin-top:8px;">Web App &amp; MV3 Extension</h3>
+            <p style="font-size:12px;color:var(--ink-2);margin-top:4px;">12 semantic HTML5 views, 3-layer CSS tokens, modular ES6 controllers, MV3 service worker.</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="panel">
+            <span class="tag tag-teal">Adapter + 11 APIs</span>
+            <h3 style="margin-top:8px;">Vercel Serverless Layer</h3>
+            <p style="font-size:12px;color:var(--ink-2);margin-top:4px;"><span class="mono">_bridge.js</span> maps Node <span class="mono">(req,res)</span> to Web-Standard <span class="mono">Request/Response</span> handlers.</p>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="panel">
+            <span class="tag tag-teal">Data &amp; Integrations</span>
+            <h3 style="margin-top:8px;">Supabase + External APIs</h3>
+            <p style="font-size:12px;color:var(--ink-2);margin-top:4px;">PostgreSQL 15 (RLS) · GoTrue Auth · Storage · ICANN RDAP · Safe Browsing · Stripe · Gemini.</p>
+          </div>
+        </div>
+
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>API Endpoint</th>
+              <th>Responsibility</th>
+              <th>Auth / Verification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">/api/auth</td>
+              <td>Signup (email verification), resend link, OTP hash exchange, login, token refresh, password recovery</td>
+              <td>Public / GoTrue JWT</td>
+            </tr>
+            <tr>
+              <td class="mono">/api/fetch-site · /api/inspect</td>
+              <td>ICANN RDAP lookup, 1.2 MB HTML/JSON-LD policy parser, extension reputation check with 429 fallback</td>
+              <td>Public / Verified JWT</td>
+            </tr>
+            <tr>
+              <td class="mono">/api/reports · /api/store</td>
+              <td>Cloud Trust Passport persistence, Account-Bound Website Library, and Shared Community Store Reviews</td>
+              <td>Verified JWT + RLS</td>
+            </tr>
+            <tr>
+              <td class="mono">/api/stripe-* · /api/sellers · /api/admin</td>
+              <td>Stripe Checkout &amp; HMAC-SHA256 webhooks, local PKR 200 proof uploads, 90-day Certified Seller Audits</td>
+              <td>JWT / HMAC / Admin Secret</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SCORING & NLP ALGORITHMS -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">06 / Scoring &amp; NLP Algorithms</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Measurable Text &amp; Temporal Forensics</span>
+      </div>
+      <div class="slide-body">
+        <div class="cols-2">
+          <div>
+            <h2>4-Pillar weighted formula &amp; review anomaly detectors</h2>
+            <div class="formula-box" style="margin-top:10px;">
+              Score = round(0.30·Website + 0.30·Review + 0.20·Product + 0.20·Transparency)
+            </div>
+            <ul class="bullet-clean">
+              <li><strong>3-Word Shingle Jaccard Clustering:</strong> Tokenizes reviews into overlapping 3-word shingles; pairs with <span class="mono">J(A,B) ≥ 0.42</span> form similarity clusters.</li>
+              <li><strong>48-Hour Sliding Burst Window:</strong> Flags coordinated campaigns when <span class="mono">≥ 65%</span> of dated reviews land within a 2-day window.</li>
+              <li><strong>Time-Travel Check:</strong> Flags review timestamps predating ICANN RDAP domain registration.</li>
+              <li><strong>Negation-Aware Polarity &amp; Length CV:</strong> Catches 5★ reviews with negative text (<span class="mono">≤ -0.35</span>) and uniform word lengths (<span class="mono">CV = σ/μ &lt; 0.16</span>).</li>
+            </ul>
+          </div>
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>trust-lens-web.vercel.app/methodology.html</span></div>
+            <img src="./assets/shot-web-methodology.png" alt="TrustLens Scoring Methodology Page" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: DATABASE & 3NF -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">07 / Data Architecture</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">15 PostgreSQL Tables · 3NF · Row-Level Security</span>
+      </div>
+      <div class="slide-body">
+        <h2>Normalized PostgreSQL schema with community feedback loops</h2>
+        <div class="cols-3" style="margin-top:12px;margin-bottom:14px;">
+          <div class="panel">
+            <span class="tag tag-teal">Core Forensics (10 Tables)</span>
+            <p class="mono" style="font-size:11.5px;color:var(--ink-2);margin-top:8px;line-height:1.65;">
+              profiles · websites · products · scans · reviews · website_signals · review_signals · trust_reports · saved_comparisons · user_feedback
+            </p>
+          </div>
+          <div class="panel">
+            <span class="tag tag-ok">Network Effects (2 Tables)</span>
+            <p style="font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5;">
+              <strong class="mono">saved_websites:</strong> Account-bound Store Library (<span class="mono">UNIQUE(user_id, store_key)</span>).<br/>
+              <strong class="mono">store_reviews:</strong> Shared buyer ratings feeding <span class="mono">COMMUNITY_WARNINGS</span> / <span class="mono">POSITIVE</span> rules.
+            </p>
+          </div>
+          <div class="panel">
+            <span class="tag">Billing &amp; Audits (3 Tables)</span>
+            <p style="font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5;">
+              <strong class="mono">subscriptions:</strong> Stripe lifecycle.<br/>
+              <strong class="mono">payment_requests:</strong> Local wallet proofs.<br/>
+              <strong class="mono">verified_sellers:</strong> 90-day audited merchant badges.
+            </p>
+          </div>
+        </div>
+        <div class="panel-subtle" style="font-size:12.5px;color:var(--ink-2);line-height:1.55;">
+          <strong style="color:var(--ink-1);">3NF &amp; Deliberate Denormalization:</strong> All tables use atomic attributes (1NF) and single-column surrogate PKs (2NF/3NF). Four fields are intentionally denormalized: <span class="mono">trust_reports.user_id</span> enables <span class="mono">O(1)</span> Supabase RLS (<span class="mono">auth.uid() = user_id</span>) without cross-table joins, while <span class="mono">report_payload</span>, <span class="mono">caution_band</span>, and <span class="mono">payment_requests.user_email</span> preserve immutable historical audit snapshots.
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: SECURITY & PRODUCTION RESILIENCE -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">08 / Security &amp; Resilience</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Production Bug Diagnosis &amp; Hardening</span>
+      </div>
+      <div class="slide-body">
+        <h2>Hardening authentication, webhooks, and upstream AI quotas</h2>
+        <div class="cols-2-equal" style="margin-top:10px;">
+          <div class="panel">
+            <span class="tag tag-teal" style="margin-bottom:8px;">Case Study: Fixing Asymmetric Premium HTTP 429s</span>
+            <h3>Root Cause &amp; In-Request Fallback</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Diagnosis:</strong> Free accounts sent text-only Gemini calls, whereas Premium accounts attached <span class="mono">tools: [{ google_search: {} }]</span> + full-tab screenshots — exhausting Google's separate Search Grounding tool quota (<span class="mono">429</span>).</li>
+              <li><strong>Engineering Fix:</strong> Built an automatic in-request fallback in <span class="mono">/api/inspect</span>: when Grounding returns <span class="mono">429/400</span>, it immediately retries lightweight structured-JSON generation while preserving unlimited Premium scan entitlements.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag tag-ok" style="margin-bottom:8px;">Defense-in-Depth Controls</span>
+            <h3>Auth, Cryptography &amp; XSS</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Backend Email Verification:</strong> <span class="mono">getAuthenticatedProfile()</span> checks <span class="mono">email_confirmed_at</span> on every protected endpoint (<span class="mono">403 EMAIL_NOT_VERIFIED</span>) — cannot be bypassed in client storage.</li>
+              <li><strong>Stripe Webhook Integrity:</strong> Raw request stream verified with Web Crypto <strong>HMAC-SHA256</strong> (<span class="mono">stripe-signature</span>).</li>
+              <li><strong>XSS-Safe Rendering:</strong> Untrusted scraped titles and reviews bind strictly via <span class="mono">node.textContent</span>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: MONETIZATION & CERTIFIED SELLERS -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">09 / Commercial Architecture</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Dual Payment Rails &amp; Merchant Certification</span>
+      </div>
+      <div class="slide-body">
+        <h2>Freemium SaaS + Certified Seller Audit revenue model</h2>
+        <div class="cols-3" style="margin-top:12px;">
+          <div class="panel">
+            <span class="tag">B2C Free Tier · PKR 0</span>
+            <h3 style="margin-top:8px;">Acquisition Funnel</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li>Unlimited deterministic web scans (no login wall).</li>
+              <li>3 cloud-saved reports &amp; AI extension checks/day.</li>
+              <li>Synced Website Library &amp; Detective Mode access.</li>
+            </ul>
+          </div>
+          <div class="panel" style="border-color:var(--accent);">
+            <span class="tag tag-teal">B2C Premium · PKR 200 / mo</span>
+            <h3 style="margin-top:8px;">Dual Payment Rails</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li>Unlimited cloud history, comparisons &amp; extension checks.</li>
+              <li><strong>Global:</strong> Stripe Checkout with instant session verification on return.</li>
+              <li><strong>Local:</strong> Compressed JazzCash/Easypaisa receipt upload to Supabase Storage + 1-click Admin activation.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag tag-ok">B2B Audits · PKR 1,500–3,000</span>
+            <h3 style="margin-top:8px;">90-Day Certified Seller Seal</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Verified (PKR 1,500):</strong> Domain ownership, physical address &amp; policy audit.</li>
+              <li><strong>2× Protected (PKR 3,000):</strong> Signed 2× Money-Back Authenticity Pledge.</li>
+              <li>Injects live green badge on web reports &amp; extension scans.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: TESTING & BENCHMARK -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">10 / Verification &amp; Benchmarks</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Node Test Runner + Ground-Truth Evaluation</span>
+      </div>
+      <div class="slide-body">
+        <h2>13 automated test suites &amp; 8-case benchmark evaluation</h2>
+        <div class="cols-4" style="margin:10px 0 16px;">
+          <div class="panel"><div class="metric-big">13 / 13</div><div style="font-size:12px;color:var(--ink-3);">Unit, Auth, Quota &amp; SEO Tests</div></div>
+          <div class="panel"><div class="metric-big" style="color:var(--ok);">100.0%</div><div style="font-size:12px;color:var(--ink-3);">Benchmark F1 (TP=4, TN=4)</div></div>
+          <div class="panel"><div class="metric-big">0.0%</div><div style="font-size:12px;color:var(--ink-3);">False-Positive Rate</div></div>
+          <div class="panel"><div class="metric-big">2.63 ms</div><div style="font-size:12px;color:var(--ink-3);">Mean Engine Execution</div></div>
+        </div>
+
+        <div class="cols-2-equal">
+          <div class="panel">
+            <h3>Benchmark Score Separation (<span class="mono">run-eval.js</span>)</h3>
+            <div style="margin-top:10px;">
+              <div class="bar-row"><span>Legit Bookstore / Retailers (×4)</span><div class="bar-track"><div class="bar-fill" style="width:97%;background:var(--ok);"></div></div><span class="mono">97/100</span></div>
+              <div class="bar-row"><span>Copied Skincare Reviews</span><div class="bar-track"><div class="bar-fill" style="width:47%;background:var(--danger);"></div></div><span class="mono">47/100</span></div>
+              <div class="bar-row"><span>Backdated Review Store</span><div class="bar-track"><div class="bar-fill" style="width:42%;background:var(--danger);"></div></div><span class="mono">42/100</span></div>
+              <div class="bar-row"><span>Fake Earbuds Drop</span><div class="bar-track"><div class="bar-fill" style="width:25%;background:var(--danger);"></div></div><span class="mono">25/100</span></div>
+              <div class="bar-row" style="margin-bottom:0;"><span>Flash-Sale Watch Scam</span><div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--danger);"></div></div><span class="mono">20/100</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Automated Regression Coverage</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Policy Extraction:</strong> Verified footer link detection past <span class="mono">150 KB</span> HTML payloads.</li>
+              <li><strong>Entitlement Isolation:</strong> Multi-user Free 3/day cap, expired Premium downgrade, Grounding <span class="mono">429</span> auto-fallback.</li>
+              <li><strong>Auth Security:</strong> Unverified JWT rejection (<span class="mono">403</span>), duplicate signup detection (<span class="mono">409</span>), OTP hash verification.</li>
+              <li><strong>SEO Audit:</strong> Canonical, JSON-LD, Open Graph, and single-<span class="mono">&lt;h1&gt;</span> check across all 12 pages.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: LIMITATIONS, ROADMAP & DEMO -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="kicker">11 / Boundaries, Roadmap &amp; Demo</span>
+        <span class="mono" style="font-size:11.5px;color:var(--ink-3);">Engineering Scope &amp; Next Milestones</span>
+      </div>
+      <div class="slide-body">
+        <h2>Known boundaries, upcoming milestones &amp; live walkthrough</h2>
+        <div class="cols-2-equal" style="margin-top:10px;margin-bottom:14px;">
+          <div class="panel">
+            <span class="tag tag-warn" style="margin-bottom:8px;">Current Boundaries</span>
+            <h3>Known Technical Constraints</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Client-Only SPA Footers:</strong> Sites rendering policy links purely via client JS bundles (empty SSR HTML) can omit links on <span class="mono">/api/fetch-site</span> (mitigated in-browser by <span class="mono">extension/content.js</span>).</li>
+              <li><strong>Advisory Scope:</strong> Scores quantify observable risk signals; young legitimate stores can score Moderate Caution until history accrues.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <span class="tag tag-teal" style="margin-bottom:8px;">Next Engineering Milestones</span>
+            <h3>Technical Roadmap</h3>
+            <ul class="bullet-clean" style="margin-top:8px;">
+              <li><strong>Headless DOM Worker:</strong> Queue-backed Playwright worker for JS-rendered storefront policy extraction on web scans.</li>
+              <li><strong>Sybil-Resistant Community Ratings:</strong> Order-receipt verification weighting on <span class="mono">store_reviews</span>.</li>
+              <li><strong>Merchant &amp; Wallet API:</strong> Public REST endpoint for local fintech checkout warnings.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-weight:700;font-size:15px;">Live Production &amp; Source Repository Ready for Inspection</div>
+            <div class="mono" style="font-size:12.5px;color:var(--accent);margin-top:3px;">https://trust-lens-web.vercel.app &nbsp;·&nbsp; github.com/ibrahim-hsn/trust-lens</div>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink-3);text-align:right;">
+            <strong>Ibrahim Bin Hassan</strong> (Engine &amp; Billing) · <strong>Fatima Hassan</strong> (DB &amp; API) · <strong>Abdul Hadi</strong> (UI &amp; Extension)
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="deck-footer">
+    <button class="ctrl-btn" type="button" id="prevBtn">← Prev</button>
+    <span class="mono"><span id="curSlide">1</span> / <span id="totSlide">12</span></span>
+    <button class="ctrl-btn" type="button" id="nextBtn">Next →</button>
+    <button class="ctrl-btn" type="button" id="fsBtn" title="Toggle Fullscreen (F)">Fullscreen</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const total = slides.length;
+    let idx = 0;
+
+    document.getElementById("totSlide").textContent = String(total);
+
+    function go(nextIdx) {
+      idx = Math.max(0, Math.min(total - 1, nextIdx));
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+      document.getElementById("curSlide").textContent = String(idx + 1);
+      document.getElementById("progressFill").style.width = ((idx + 1) / total * 100).toFixed(2) + "%";
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => go(idx - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => go(idx + 1));
+    document.getElementById("fsBtn").addEventListener("click", () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); go(idx + 1); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); go(idx - 1); }
+      if (e.key === "Home") { e.preventDefault(); go(0); }
+      if (e.key === "End") { e.preventDefault(); go(total - 1); }
+      if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+  </script>
+</body>
+</html>

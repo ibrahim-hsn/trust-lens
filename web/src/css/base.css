@@ -203,7 +203,7 @@ main {
 }
 
 .mobile-menu-btn {
-  display: none;
+  display: none !important;
 }
 
 .mobile-drawer {
@@ -402,7 +402,7 @@ tr:last-child td {
     display: none !important;
   }
   .mobile-menu-btn {
-    display: inline-grid;
+    display: inline-grid !important;
   }
   .container {
     padding: 0 1.1rem;
