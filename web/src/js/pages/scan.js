@@ -79,8 +79,8 @@ document.getElementById("btn-demo-scam").addEventListener("click", () => {
 });
 
 document.getElementById("btn-demo-legit").addEventListener("click", () => {
-  urlInput.value = "https://readings.com.pk/books/designing-web-interfaces";
-  titleInput.value = "Designing Web Interfaces (Paperback)";
+  urlInput.value = "https://sample-campus-books.pk/books/designing-web-interfaces";
+  titleInput.value = "Designing Web Interfaces — Sample Fictional Store";
   discountInput.value = "10";
   descInput.value = "340-page paperback edition with full color illustrations, ISBN 978-0596516253, ships from Gulberg Lahore within 3 business days.";
   reviewsInput.value = [
@@ -94,11 +94,11 @@ document.getElementById("btn-demo-legit").addEventListener("click", () => {
   if (optionalDetails) optionalDetails.open = true;
   demoSiteOverride = {
     url: urlInput.value,
-    hostname: "readings.com.pk",
+    hostname: "sample-campus-books.pk",
     isHttps: true,
     domainAgeDays: 4200,
     registeredAt: "2015-06-10",
-    registrar: "PKNIC",
+    registrar: "PKNIC (Sample)",
     pageFetched: true,
     safeBrowsingFlagged: false,
     policies: {
@@ -109,7 +109,7 @@ document.getElementById("btn-demo-legit").addEventListener("click", () => {
       hasShippingPolicy: true
     }
   };
-  showAlert("Loaded established store sample. Click Run Investigation to generate the report.", "alert-ok");
+  showAlert("Loaded fictional established-store sample dataset. Click Run Investigation to generate the report.", "alert-ok");
 });
 
 urlInput.addEventListener("input", () => {

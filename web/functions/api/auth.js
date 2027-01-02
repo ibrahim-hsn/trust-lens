@@ -25,8 +25,7 @@ function resolveSafeRedirectUrl(request, rawOrigin, targetPath = "/login.html?ve
       (parsed.protocol === "http:" || parsed.protocol === "https:") &&
       (host === "localhost" || host === "127.0.0.1");
     const isAllowedProd =
-      parsed.protocol === "https:" &&
-      (host === "trust-lens-web.vercel.app" || host.endsWith(".vercel.app"));
+      parsed.protocol === "https:" && host === "trust-lens-web.vercel.app";
 
     if (isLocal || isAllowedProd) {
       safeOrigin = parsed.origin;

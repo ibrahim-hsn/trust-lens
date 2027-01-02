@@ -120,6 +120,15 @@ export async function getAuthenticatedProfile(request, env, options = {}) {
     profile = Array.isArray(ins.data) ? ins.data[0] : ins.data;
   }
 
+  // Enforce soft-delete flag (0 = active, 1 = deleted/deactivated)
+  if (Number(profile?.is_deleted) === 1) {
+    return {
+      error: "This account has been deactivated by an administrator.",
+      status: 403,
+      code: "ACCOUNT_DELETED"
+    };
+  }
+
   const today = todayPktDate();
   const patch = {};
 

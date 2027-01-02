@@ -151,6 +151,69 @@ async function loadPayments() {
       });
     }
   }
+
+  // Registered Members Table with Soft-Delete (is_deleted = 0 | 1)
+  const usersWrap = document.getElementById("admin-users");
+  if (usersWrap) {
+    clear(usersWrap);
+    const users = data.users || [];
+    if (!users.length) {
+      usersWrap.appendChild(el("p", { style: "padding:1rem;margin:0;", text: "No registered members found." }));
+    } else {
+      const tbody = el("tbody");
+      users.forEach((u) => {
+        const isDel = Number(u.is_deleted) === 1;
+        const actionBtn = el("button", {
+          type: "button",
+          class: isDel ? "btn btn-secondary btn-sm" : "btn btn-primary btn-sm",
+          text: isDel ? "Restore (0)" : "Soft Delete (1)",
+          onClick: async (e) => {
+            e.target.disabled = true;
+            await adminCall("POST", {
+              action: isDel ? "restore_user" : "soft_delete_user",
+              userId: u.id
+            });
+            await loadPayments();
+          }
+        });
+
+        tbody.appendChild(
+          el("tr", {}, [
+            el("td", {}, [
+              el("strong", { text: u.full_name || "—" }),
+              el("div", { class: "mono", style: "font-size:0.78rem;color:var(--ink-muted);", text: u.email })
+            ]),
+            el("td", {}, [
+              el("span", { class: `stamp ${u.plan === "premium" ? "stamp-ok" : "stamp-neutral"}`, text: (u.plan || "free").toUpperCase() })
+            ]),
+            el("td", {}, [
+              el("span", {
+                class: `stamp ${isDel ? "stamp-danger" : "stamp-ok"} mono`,
+                text: isDel ? "DELETED (1)" : "ACTIVE (0)"
+              })
+            ]),
+            el("td", { class: "mono", style: "font-size:0.82rem;color:var(--ink-muted);", text: formatDate(u.created_at) }),
+            el("td", {}, [actionBtn])
+          ])
+        );
+      });
+
+      usersWrap.appendChild(
+        el("table", {}, [
+          el("thead", {}, [
+            el("tr", {}, [
+              el("th", { text: "Member" }),
+              el("th", { text: "Plan" }),
+              el("th", { text: "Status (is_deleted)" }),
+              el("th", { text: "Joined" }),
+              el("th", { text: "Action" })
+            ])
+          ]),
+          tbody
+        ])
+      );
+    }
+  }
 }
 
 document.getElementById("admin-login-form").addEventListener("submit", async (e) => {

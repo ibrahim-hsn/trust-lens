@@ -9,6 +9,8 @@ import { onRequest as authHandler } from "../functions/api/auth.js";
 import { onRequest as inspectHandler } from "../functions/api/inspect.js";
 import { onRequest as explainHandler } from "../functions/api/explain.js";
 import { onRequest as storeHandler } from "../functions/api/store.js";
+import { onRequest as stripeWebhookHandler } from "../functions/api/stripe-webhook.js";
+import { isBlockedHost } from "../functions/api/fetch-site.js";
 import { buildTrustReport } from "../src/js/engine/scoring.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -449,7 +451,7 @@ test("Email Verification Flow: signup requires inbox confirmation, blocks unveri
   );
 });
 
-test("SEO & Semantic HTML Integrity: all 13 web pages preserve titles, canonicals, OG/Twitter tags, single H1, and Search Console verification", () => {
+test("SEO & Semantic HTML Integrity: all 14 web pages preserve titles, canonicals, OG/Twitter tags, single H1, and Search Console verification", () => {
   const expectedPages = [
     "index.html",
     "scan.html",
@@ -459,6 +461,7 @@ test("SEO & Semantic HTML Integrity: all 13 web pages preserve titles, canonical
     "methodology.html",
     "pricing.html",
     "extension.html",
+    "download.html",
     "login.html",
     "signup.html",
     "contact.html",
@@ -640,8 +643,8 @@ test("Account-Bound Library & Shared Community Reviews: library isolates per use
       assert.equal(pubLookup.communityStats.count, 2);
       assert.equal(pubLookup.communityStats.avgRating, 1);
 
-      // Scoring engine incorporates those community warnings into the Trust Report Evidence Cards
-      const report = buildTrustReport({
+      // Scoring engine requires >= 3 community warnings before deducting points (prevents 1-2 troll reviews hijacking score)
+      const reportTwo = buildTrustReport({
         siteData: {
           url: "https://shady-dropship.xyz",
           isHttps: true,
@@ -659,7 +662,91 @@ test("Account-Bound Library & Shared Community Reviews: library isolates per use
         productData: { title: "Watch" },
         reviews: []
       });
-      assert.ok(report.evidenceCards.some((c) => c.ruleCode === "COMMUNITY_WARNINGS"));
+      assert.equal(reportTwo.evidenceCards.some((c) => c.ruleCode === "COMMUNITY_WARNINGS"), false);
+
+      const reportThree = buildTrustReport({
+        siteData: {
+          url: "https://shady-dropship.xyz",
+          isHttps: true,
+          domainAgeDays: 400,
+          pageFetched: true,
+          policies: {
+            hasContact: true,
+            hasReturnPolicy: true,
+            hasPhysicalAddress: true,
+            hasPrivacyPolicy: true,
+            hasShippingPolicy: true
+          },
+          community: { count: 3, avgRating: 1.0 }
+        },
+        productData: { title: "Watch" },
+        reviews: []
+      });
+      assert.ok(reportThree.evidenceCards.some((c) => c.ruleCode === "COMMUNITY_WARNINGS"));
+    }
+  );
+});
+
+test("Audit Fixes: unreadable 10-day store never scores Low Caution, SSRF blocks private IPs, unsigned Stripe webhook rejected, and soft-deleted user blocked", async () => {
+  // 1. Risky store with missing evidence must NOT score "Low Caution"
+  const riskyUnreadable = buildTrustReport({
+    siteData: {
+      url: "https://brand-new-store.shop",
+      isHttps: true,
+      domainAgeDays: 10,
+      registeredAt: "2026-12-22",
+      pageFetched: false,
+      policies: {}
+    },
+    productData: { title: "brand-new-store.shop" },
+    reviews: []
+  });
+  assert.notEqual(riskyUnreadable.cautionBand, "Low Caution");
+  assert.ok(riskyUnreadable.overallScore <= 55, `Expected <= 55, got ${riskyUnreadable.overallScore}`);
+
+  // 2. SSRF protection blocks loopback, RFC1918, metadata, and IPv6
+  assert.equal(isBlockedHost("localhost"), true);
+  assert.equal(isBlockedHost("127.0.0.1"), true);
+  assert.equal(isBlockedHost("169.254.169.254"), true);
+  assert.equal(isBlockedHost("192.168.1.5"), true);
+  assert.equal(isBlockedHost("10.0.0.1"), true);
+  assert.equal(isBlockedHost("::1"), true);
+  assert.equal(isBlockedHost("khaadi.com"), false);
+
+  // 3. Unsigned Stripe webhook rejected when STRIPE_WEBHOOK_SECRET is missing
+  const whRes = await stripeWebhookHandler({
+    request: new Request("https://trust-lens-web.vercel.app/api/stripe-webhook", {
+      method: "POST",
+      body: JSON.stringify({ type: "checkout.session.completed" })
+    }),
+    env: { ...TEST_ENV, STRIPE_WEBHOOK_SECRET: "" }
+  });
+  assert.equal(whRes.status, 500);
+
+  // 4. Soft-deleted user (is_deleted = 1) is blocked with 403 ACCOUNT_DELETED
+  await withMockFetch(
+    async (url) => {
+      const u = String(url);
+      if (u.endsWith("/auth/v1/user")) {
+        return jsonResponse({ id: "u_del", email: "deleted@example.com", email_confirmed_at: "2026-12-01T00:00:00Z" });
+      }
+      if (u.includes("/rest/v1/profiles")) {
+        return jsonResponse([{ id: "u_del", email: "deleted@example.com", plan: "free", is_deleted: 1 }]);
+      }
+      throw new Error(`Unexpected fetch: ${u}`);
+    },
+    async () => {
+      const res = await inspectHandler({
+        request: new Request("https://trust-lens-web.vercel.app/api/inspect", {
+          method: "POST",
+          headers: { Authorization: "Bearer tok_del", "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: "shop.pk" })
+        }),
+        env: TEST_ENV
+      });
+      const data = await res.json();
+      assert.equal(res.status, 403);
+      assert.equal(data.code, "ACCOUNT_DELETED");
     }
   );
 });

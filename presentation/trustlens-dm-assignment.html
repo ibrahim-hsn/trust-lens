@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrustLens — Digital Marketing Assignment (AI Prompts &amp; Outputs)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 16mm 18mm 16mm;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+      color: #1e293b;
+      font-size: 9.8pt;
+      line-height: 1.5;
+      background: #ffffff;
+    }
+    .cover {
+      min-height: 250mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      page-break-after: always;
+      padding: 20mm 10mm;
+    }
+    .cover-kicker {
+      font-size: 17pt;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #0f2942;
+      margin-bottom: 24px;
+    }
+    .cover-sub {
+      font-size: 18pt;
+      font-weight: 700;
+      color: #0f2942;
+      margin-bottom: 14px;
+    }
+    .cover-brand {
+      font-size: 26pt;
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 8px;
+    }
+    .cover-tagline {
+      font-size: 12pt;
+      font-style: italic;
+      color: #334155;
+      margin-bottom: 34px;
+    }
+    .cover-meta {
+      width: 100%;
+      max-width: 420px;
+      border-top: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 14px 0;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .cover-meta table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 9.5pt;
+    }
+    .cover-meta td, .cover-meta th {
+      border: none;
+      padding: 4px 8px;
+      background: transparent;
+      color: #1e293b;
+    }
+    .cover-meta th {
+      color: #0f2942;
+      font-weight: 700;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .cover-footer {
+      font-size: 9.5pt;
+      color: #475569;
+      line-height: 1.7;
+    }
+    h1 {
+      font-size: 15pt;
+      color: #0f2942;
+      margin: 18px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid #0f766e;
+    }
+    h2 {
+      font-size: 12.5pt;
+      color: #0f2942;
+      margin: 16px 0 6px;
+    }
+    h3 {
+      font-size: 10.5pt;
+      color: #0f766e;
+      margin: 11px 0 5px;
+    }
+    p { margin-bottom: 7px; }
+    .prompt-box {
+      background: #f8fafc;
+      border-left: 3px solid #0f766e;
+      padding: 8px 11px;
+      margin: 6px 0 10px;
+      font-size: 9.1pt;
+      color: #334155;
+    }
+    .note-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 7px 10px;
+      margin: 8px 0 12px;
+      font-size: 8.8pt;
+      color: #334155;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 8.6pt;
+    }
+    th {
+      background: #0f2942;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #0f2942;
+    }
+    td {
+      padding: 5.5px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .mono { font-family: "JetBrains Mono", monospace; font-size: 8.4pt; }
+    ul, ol { padding-left: 18px; margin: 4px 0 10px; }
+    li { margin-bottom: 4px; }
+    .page-break { page-break-before: always; }
+    .avoid-break { page-break-inside: avoid; }
+    .checklist { list-style: none; padding-left: 0; }
+    .checklist li { margin-bottom: 6px; padding-left: 20px; position: relative; }
+    .checklist li::before {
+      content: "☑";
+      position: absolute;
+      left: 0;
+      color: #0f766e;
+      font-weight: 700;
+    }
+    .doc-foot {
+      margin-top: 18px;
+      padding-top: 6px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+      font-size: 8pt;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- COVER PAGE -->
+  <section class="cover">
+    <div class="cover-kicker">DIGITAL MARKETING</div>
+    <div class="cover-sub">AI DEMO PROMPTS &amp; TEAM ACTIVITY OUTPUTS</div>
+    <div class="cover-brand">TrustLens</div>
+    <div class="cover-tagline">Check Before You Buy.</div>
+
+    <div class="cover-meta">
+      <table>
+        <thead>
+          <tr><th>Group Member</th><th>Roll Number</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ibrahim Bin Hassan</td><td class="mono">24L-0053</td></tr>
+          <tr><td>Abdullah Tariq</td><td class="mono">FT23-BSCS-0017</td></tr>
+          <tr><td>Wajeeha Attique</td><td class="mono">24L-0038</td></tr>
+          <tr><td>Kainat Qadri</td><td class="mono">24L-0025</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cover-footer">
+      <div><strong>Market:</strong> Lahore, Pakistan</div>
+      <div><strong>Platform:</strong> https://trust-lens-web.vercel.app &nbsp;|&nbsp; <strong>Instagram:</strong> @trustlens.digital</div>
+    </div>
+  </section>
+
+  <!-- PROJECT CONTEXT & DEMO 1 -->
+  <h1>Project Context</h1>
+  <p>This document follows the five-demo RTCF structure (<strong>Role, Task, Context, Format</strong>) from the class prompt sheet and completes all five Team Activity tasks for <strong>TrustLens</strong>. TrustLens is a deployed web platform and Chrome extension that helps Pakistani online shoppers inspect storefront domain age (ICANN RDAP), HTTPS security, return/refund/shipping policies, pricing red flags, and fake review patterns before paying.</p>
+  <p>TrustLens operates on a freemium model (Free rule-based web scans + 3 daily AI extension checks; Premium at <strong>PKR 200/month</strong> via Stripe or JazzCash/Easypaisa) alongside 90-day Certified Seller Audits. It is positioned honestly as an explainable risk-assessment tool, not a legal declaration of fraud.</p>
+
+  <h2>Demo 1 — Customer Persona and Research</h2>
+  <div class="prompt-box"><strong>Prompt used:</strong> "You are a marketing strategist in Lahore, Pakistan. Create 2 customer personas for TrustLens, a free web platform and Chrome extension that helps online shoppers verify websites, Daraz sellers, and product reviews before buying. For each persona give: name, age, occupation, monthly budget for online shopping and digital tools in PKR, goals, frustrations, favourite social platforms, and the message that would make them use TrustLens. Present it as a table."</div>
+
+  <table>
+    <thead>
+      <tr><th style="width:19%;">Persona Detail</th><th style="width:40%;">Persona 1 — Frequent Online Shopper</th><th style="width:41%;">Persona 2 — Small E-Commerce Brand Owner</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Name</strong></td><td>Hira Salman <em>(fictional)</em></td><td>Bilal Mahmood <em>(fictional)</em></td></tr>
+      <tr><td><strong>Age</strong></td><td>26</td><td>31</td></tr>
+      <tr><td><strong>Occupation</strong></td><td>Junior graphic designer in Gulberg, Lahore</td><td>Co-founder of a local leather accessories store in Lahore</td></tr>
+      <tr><td><strong>Monthly budget (PKR)</strong></td><td>PKR 8,000–15,000 online shopping; PKR 200–500 for tools <em>(estimate)</em></td><td>PKR 3,000–8,000 for store trust &amp; marketing tools <em>(estimate)</em></td></tr>
+      <tr><td><strong>Goals</strong></td><td>Buy clothes, skincare, and gadgets online without getting scammed; separate real reviews from fake ones</td><td>Prove his legitimate store is trustworthy to hesitant first-time buyers fearing advance-payment scams</td></tr>
+      <tr><td><strong>Frustrations</strong></td><td>Instagram pages using stolen product photos; knockoffs from Daraz third-party sellers; no refund response</td><td>Customers abandon checkout because scam pages have damaged trust in Pakistani e-commerce stores</td></tr>
+      <tr><td><strong>Social platforms</strong></td><td>Instagram, WhatsApp, TikTok, YouTube</td><td>Instagram, Facebook, LinkedIn, WhatsApp Business</td></tr>
+      <tr><td><strong>Motivating message</strong></td><td>"Check any store's domain age, return policy, and fake review patterns in 10 seconds before you pay — free on TrustLens."</td><td>"Stand out from fake pages with a verified TrustLens Seller Audit badge shoppers can verify right in their browser."</td></tr>
+    </tbody>
+  </table>
+
+  <div class="avoid-break">
+    <h3>Follow-up — University Student Persona &amp; Google Search Phrases</h3>
+    <div class="prompt-box"><strong>Follow-up prompt:</strong> "Make persona 2 a university student on a tight budget. Add 3 search phrases they might type on Google."</div>
+    <table>
+      <thead><tr><th style="width:24%;">Updated Persona 2 Detail</th><th>Profile</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Name / Age</strong></td><td>Saad Tariq, 21 <em>(fictional)</em></td></tr>
+        <tr><td><strong>Occupation</strong></td><td>BSCS university student living near Johar Town, Lahore</td></tr>
+        <tr><td><strong>Monthly budget (PKR)</strong></td><td>PKR 2,500–5,000 for online essentials; PKR 0–200 for digital subscriptions <em>(estimate)</em></td></tr>
+        <tr><td><strong>Goals</strong></td><td>Order affordable earbuds, hoodies, and books online without losing pocket money to fake flash-sale pages</td></tr>
+        <tr><td><strong>Frustrations</strong></td><td>Fake "85% off" Instagram gadget ads; Daraz listings with copy-pasted 5-star reviews; no refund recourse</td></tr>
+        <tr><td><strong>Platforms</strong></td><td>Instagram, YouTube, TikTok, WhatsApp, Reddit (r/pakistan)</td></tr>
+        <tr><td><strong>Motivating message</strong></td><td>"Don't risk your pocket money on shady flash sales — verify any store or Daraz seller free in seconds with TrustLens."</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Three Google search phrases:</strong></p>
+    <ul>
+      <li class="mono">check if website is legit Pakistan</li>
+      <li class="mono">how to spot fake reviews on Daraz</li>
+      <li class="mono">fake online shopping store checker free</li>
+    </ul>
+    <div class="note-box"><strong>Check it &amp; Research note:</strong> Compare these phrases on Google Trends (Pakistan) to confirm local search interest before paid campaigns. Persona names and budgets are fictional planning assumptions, not survey findings.</div>
+  </div>
+
+  <!-- DEMO 2 -->
+  <div class="page-break"></div>
+  <h2>Demo 2 — Content Calendar and Captions</h2>
+  <div class="prompt-box"><strong>Prompt used:</strong> "Using the student persona above (Saad Tariq, 21, Lahore), create a 1-week Instagram content calendar for TrustLens's launch. Include day, post type (reel, carousel, story), topic, caption under 40 words, 5 hashtags and a call to action. Tone: warm, witty, local. Add one caption in Roman Urdu."</div>
+
+  <table>
+    <thead>
+      <tr><th>Day</th><th>Format</th><th>Topic</th><th>Caption (&lt; 40 words)</th><th>Hashtags</th><th>CTA</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Mon</strong></td><td>Reel</td><td>85% off watch scams</td>
+        <td>That 85% off watch ad looks clean, right? Before you pay upfront, paste the link into TrustLens to check domain age, return policies, and review patterns in seconds. <em>(28w)</em></td>
+        <td class="mono">#TrustLens #OnlineShoppingPakistan #LahoreStudents #ScamAlertPakistan #CheckBeforeYouBuy</td>
+        <td>Link in bio — scan free.</td>
+      </tr>
+      <tr>
+        <td><strong>Tue</strong></td><td>Carousel</td><td>5 red flags before paying</td>
+        <td>5 quick red flags before ordering online: 14-day-old domain, no physical address, fake countdown timer, missing refund policy, and copy-pasted 5-star reviews. Check any store free. <em>(26w)</em></td>
+        <td class="mono">#ShopSafePakistan #FakeReviews #OnlineScamsPK #TrustLens #SmartShopper</td>
+        <td>Save this checklist.</td>
+      </tr>
+      <tr>
+        <td><strong>Wed</strong></td><td>Story</td><td>Shopping fear poll <em>(Roman Urdu)</em></td>
+        <td>Online shopping mein sab se zyada darr kis cheez ka lagta hai — fake reviews ya parcel mein galat cheez aane ka? Poll mein vote karo aur TrustLens se pehle check karo. <em>(32w)</em></td>
+        <td class="mono">#LahoreLife #OnlineShoppingPK #DarazPakistan #TrustLens #ShopSmartPK</td>
+        <td>Vote in the poll.</td>
+      </tr>
+      <tr>
+        <td><strong>Thu</strong></td><td>Reel</td><td>Daraz seller isolation</td>
+        <td>Buying on Daraz? Checking daraz.pk is not enough — TrustLens isolates the individual seller, inspects review wording, and gives 1-click Google Lens photo checks. <em>(24w)</em></td>
+        <td class="mono">#DarazFinds #DarazReviews #ChromeExtension #TrustLens #PakistanTech</td>
+        <td>Download extension in bio.</td>
+      </tr>
+      <tr>
+        <td><strong>Fri</strong></td><td>Carousel</td><td>4-pillar Trust Score</td>
+        <td>Every TrustLens score breaks down into 4 clear parts: Website Trust, Review Trust, Product Trust, and Transparency. No guesswork — every deduction shows its proof. <em>(25w)</em></td>
+        <td class="mono">#TransparentTech #ConsumerSafety #TrustLens #VerifyBeforeYouBuy #LahoreStartups</td>
+        <td>Try a live scan today.</td>
+      </tr>
+      <tr>
+        <td><strong>Sat</strong></td><td>Story</td><td>Community warnings</td>
+        <td>Already got burned by a shady page? Post a quick community review in TrustLens so other Lahore shoppers see the warning before they click Buy Now. <em>(26w)</em></td>
+        <td class="mono">#LahoreCommunity #ScamWarningPK #TrustLens #OnlineShoppingTips #BuyerProtection</td>
+        <td>Share a store to check.</td>
+      </tr>
+      <tr>
+        <td><strong>Sun</strong></td><td>Post</td><td>Free web + PKR 200 Pro</td>
+        <td>Free rule-based store scans are live now at trust-lens-web.vercel.app — plus our Chrome extension for instant checks while you browse. Upgrade to Premium for PKR 200/month. <em>(26w)</em></td>
+        <td class="mono">#TrustLens #FreeTool #LahoreStudents #ChromeExtension #CheckBeforeYouBuy</td>
+        <td>Bookmark our web app.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="avoid-break">
+    <h3>Follow-up — Wednesday Caption in Three Styles</h3>
+    <table>
+      <thead><tr><th style="width:16%;">Style</th><th>Rewritten Caption</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Playful</strong></td><td>Online order karte waqt dil dhak-dhak karta hai na — kahin 5-star reviews fake aur parcel mein eent na nikal aaye? Poll mein batao aur order se pehle TrustLens check karo!</td></tr>
+        <tr><td><strong>Premium</strong></td><td>Informed online shopping begins with verifiable evidence. Tell us which risk concerns you most — manipulated reviews or unverified sellers — and inspect any store transparently with TrustLens.</td></tr>
+        <tr><td><strong>Urgent</strong></td><td>Don't send advance payment blindly to an unverified page. Vote on your biggest shopping risk and run a free 10-second TrustLens check before your next checkout.</td></tr>
+      </tbody>
+    </table>
+    <div class="note-box"><strong>Check it:</strong> Roman Urdu wording was reviewed for natural Lahore student phrasing, and hashtags were checked for active local Instagram usage.</div>
+  </div>
+
+  <!-- DEMO 3 & DEMO 4 -->
+  <div class="page-break"></div>
+  <h2>Demo 3 — Visuals (Canva Magic Media or Adobe Firefly)</h2>
+  <div class="prompt-box"><strong>Strong image prompt (subject · setting · lighting · mood · style · format):</strong><br/>
+  "A Pakistani university student sitting at a clean wooden study desk with a laptop open to a neat shopping checklist and a smartphone beside a notebook, soft natural afternoon window light in a modern Lahore apartment, calm and reassuring mood, realistic editorial commercial photography, subtle deep navy and teal colour accents, square 1:1 Instagram format. Leave clean negative space at the top for the TrustLens logo and tagline 'Check Before You Buy.' Do not render garbled text or invented app screenshots."</div>
+  <p><strong>Weak image prompt (comparison):</strong> <span class="mono">online shopping safety app picture</span></p>
+  <div class="note-box"><strong>Production note:</strong> Generate the clean scene in Canva Magic Media / Firefly, then overlay the actual TrustLens vector logo and real product screenshot in Canva so no non-existent features are depicted.</div>
+
+  <h2>Demo 4 — Google Ads Copy</h2>
+  <div class="prompt-box"><strong>Prompt used:</strong> "Write Google Responsive Search Ad copy for TrustLens, a free website and review legitimacy checker for Pakistani shoppers. Target keyword: 'scam website checker Pakistan'. Give 10 headlines (max 30 characters each) and 4 descriptions (max 90 characters each). Include the offer 'Free store checks' and a clear call to action. Show the exact character count for each line."</div>
+
+  <table>
+    <thead><tr><th style="width:8%;">#</th><th>Headline (counts include spaces &amp; punctuation)</th><th style="width:14%;">Characters</th><th style="width:12%;">Max</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Check Stores Before You Buy</td><td class="mono">27</td><td class="mono">30</td></tr>
+      <tr><td>2</td><td>Free Scam Website Checker</td><td class="mono">25</td><td class="mono">30</td></tr>
+      <tr><td>3</td><td>Spot Fake Reviews Instantly</td><td class="mono">27</td><td class="mono">30</td></tr>
+      <tr><td>4</td><td>Verify Daraz &amp; Insta Shops</td><td class="mono">26</td><td class="mono">30</td></tr>
+      <tr><td>5</td><td>TrustLens Chrome Extension</td><td class="mono">26</td><td class="mono">30</td></tr>
+      <tr><td>6</td><td>Check Domain Age in Seconds</td><td class="mono">27</td><td class="mono">30</td></tr>
+      <tr><td>7</td><td>Free Online Store Verifier</td><td class="mono">26</td><td class="mono">30</td></tr>
+      <tr><td>8</td><td>Stop Online Shopping Scams</td><td class="mono">26</td><td class="mono">30</td></tr>
+      <tr><td>9</td><td>Verify Policies &amp; Reviews</td><td class="mono">25</td><td class="mono">30</td></tr>
+      <tr><td>10</td><td>Shop Safely in Pakistan</td><td class="mono">23</td><td class="mono">30</td></tr>
+    </tbody>
+  </table>
+
+  <table>
+    <thead><tr><th style="width:8%;">#</th><th>Description (counts include spaces &amp; punctuation)</th><th style="width:14%;">Characters</th><th style="width:12%;">Max</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Check store domain age, return policies &amp; fake reviews free. Try TrustLens today.</td><td class="mono">81</td><td class="mono">90</td></tr>
+      <tr><td>2</td><td>Verify Instagram shops &amp; Daraz sellers before paying. Free web &amp; Chrome tool.</td><td class="mono">77</td><td class="mono">90</td></tr>
+      <tr><td>3</td><td>See explainable trust scores &amp; evidence cards in seconds. Start free on TrustLens.</td><td class="mono">82</td><td class="mono">90</td></tr>
+      <tr><td>4</td><td>Avoid fake 5-star reviews &amp; scam flash sales. Free checks, Premium PKR 200/mo.</td><td class="mono">78</td><td class="mono">90</td></tr>
+    </tbody>
+  </table>
+  <div class="note-box"><strong>Check it:</strong> All 10 headlines and 4 descriptions were programmatically checked in a character counter; every line sits safely within Google Ads limits (≤ 30 / ≤ 90 chars).</div>
+
+  <!-- DEMO 5 -->
+  <div class="page-break"></div>
+  <h2>Demo 5 — Review and Sentiment Analysis</h2>
+  <div class="prompt-box"><strong>Prompt used:</strong> "Analyse these 15 customer reviews for TrustLens. Classify each as positive, neutral or negative. Then list the top 3 things customers praise, the top 3 complaints, and 3 specific actions the TrustLens team should take. Return the classification as a table."</div>
+  <p><em>Important: These 15 reviews (including 3 Roman Urdu entries) are simulated classroom examples, not real customer data.</em></p>
+
+  <table>
+    <thead><tr><th style="width:6%;">#</th><th>Simulated Review Text</th><th style="width:14%;">Sentiment</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Saved me from ordering a fake smartwatch from an Instagram page that was only 12 days old.</td><td>Positive</td></tr>
+      <tr><td>2</td><td>Love that it shows exact reasons and Evidence Cards instead of just a random percentage.</td><td>Positive</td></tr>
+      <tr><td>3</td><td>Chrome extension works nicely on Daraz, separates the seller from daraz.pk properly.</td><td>Positive</td></tr>
+      <tr><td>4</td><td>UI looks clean, but I have only tried one store scan so far.</td><td>Neutral</td></tr>
+      <tr><td>5</td><td>Sometimes a brand-new legit small business gets a low score just because the domain is new.</td><td>Negative</td></tr>
+      <tr><td>6</td><td>Bohat kaam ki cheez hai, order se pehle fake reviews aur domain age foran pata chal jati hai. <em>(Roman Urdu)</em></td><td>Positive</td></tr>
+      <tr><td>7</td><td>Loading the extension ZIP in Developer Mode took me a few minutes — wish it were on the Chrome Web Store already.</td><td>Negative</td></tr>
+      <tr><td>8</td><td>Detective Mode was actually fun, helped my younger sister learn how to spot fake countdown timers.</td><td>Positive</td></tr>
+      <tr><td>9</td><td>Pehle laga tha sirf website link check karta hai, par Chrome extension mein library wala feature acha hai. <em>(Roman Urdu)</em></td><td>Positive</td></tr>
+      <tr><td>10</td><td>Pricing at Rs. 200 via JazzCash is reasonable, waiting to see how fast manual approval works.</td><td>Neutral</td></tr>
+      <tr><td>11</td><td>One clothing site had a return policy in a JavaScript footer and the web scanner missed it.</td><td>Negative</td></tr>
+      <tr><td>12</td><td>Good concept for Pakistani shoppers, especially for Instagram pages with no physical address.</td><td>Positive</td></tr>
+      <tr><td>13</td><td>Free tier is fine for occasional orders, not sure yet if I need Premium.</td><td>Neutral</td></tr>
+      <tr><td>14</td><td>AI summary kabhi kabhi 429 error de deta hai jab zyada scans karo, isay fix hona chahiye. <em>(Roman Urdu)</em></td><td>Negative</td></tr>
+      <tr><td>15</td><td>Printed the PDF report to show my father why a store looked risky before paying.</td><td>Positive</td></tr>
+    </tbody>
+  </table>
+
+  <div class="avoid-break">
+    <h3>Sentiment Summary &amp; Action Plan</h3>
+    <table>
+      <thead><tr><th>Category</th><th>Count</th><th>Interpretation</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Positive</strong></td><td class="mono">8</td><td>Users value explainable Evidence Cards, Daraz seller separation, Detective Mode, and local relevance.</td></tr>
+        <tr><td><strong>Neutral</strong></td><td class="mono">3</td><td>Users appreciate the concept and pricing but need longer usage before upgrading.</td></tr>
+        <tr><td><strong>Negative</strong></td><td class="mono">4</td><td>Pain points relate to manual ZIP setup, JS-rendered footers, new legit domains, and upstream AI 429 limits.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Top 3 Praises:</strong> (1) Explainable Evidence Cards &amp; RDAP age checks, (2) Daraz seller isolation &amp; synced Store Library, (3) Affordable PKR 200 JazzCash pricing &amp; Detective Mode.</p>
+    <p><strong>Top 3 Complaints:</strong> (1) Manual Developer Mode ZIP installation, (2) Client-side JS footers missed on static web fetches, (3) Upstream AI 429 errors and strict penalties on new legitimate stores.</p>
+    <p><strong>3 Specific Actions:</strong> (1) Add a 4-step visual ZIP guide on <span class="mono">/extension.html</span> while preparing the Chrome Web Store listing, (2) Deploy automatic Grounding 429 fallback in <span class="mono">/api/inspect</span>, (3) Highlight the non-legal-verdict disclaimer and invite legitimate new stores to apply for a Certified Seller Audit.</p>
+    <div class="note-box"><strong>Check it:</strong> All 3 Roman Urdu reviews (#6 Positive, #9 Positive, #14 Negative) were manually verified for accurate sentiment labelling.</div>
+  </div>
+
+  <!-- PART 2: TEAM ACTIVITY -->
+  <div class="page-break"></div>
+  <h1>Team Activity — Completed Templates &amp; Outputs</h1>
+
+  <h2>1. Customer Persona</h2>
+  <div class="prompt-box"><strong>Final prompt:</strong> "You are a marketing strategist in Lahore. Create 1 customer persona for TrustLens, a consumer protection web platform and Chrome extension that helps Pakistani shoppers verify online stores, Daraz sellers, and customer reviews before buying. Include: name, age, occupation, monthly budget in PKR, goals, frustrations, favourite social platforms, and the message that would make them upgrade. Present it as a table."</div>
+  <table>
+    <thead><tr><th style="width:24%;">Persona Attribute</th><th>TrustLens Target Customer</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Name / Age</strong></td><td>Mahnoor Aslam, 23 <em>(fictional)</em></td></tr>
+      <tr><td><strong>Occupation</strong></td><td>Final-year BBA student &amp; freelance social media assistant in Model Town, Lahore</td></tr>
+      <tr><td><strong>Monthly Budget (PKR)</strong></td><td>PKR 6,000–12,000 online shopping; PKR 200/month for protective tools <em>(estimate)</em></td></tr>
+      <tr><td><strong>Goals</strong></td><td>Shop confidently from Instagram boutiques and Daraz without wasting money on counterfeit skincare or poor fabric</td></tr>
+      <tr><td><strong>Frustrations</strong></td><td>Deleted negative comments on Instagram pages; copied 5-star reviews; no refunds once COD parcels are opened</td></tr>
+      <tr><td><strong>Social Platforms</strong></td><td>Instagram, TikTok, WhatsApp, YouTube</td></tr>
+      <tr><td><strong>Upgrade Message</strong></td><td>"For PKR 200/month — less than one delivery fee — get unlimited store checks, saved comparisons, and instant Chrome verification before every order."</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Social Media Captions (3 Captions · Caption 3 in Roman Urdu)</h2>
+  <div class="prompt-box"><strong>Final prompt:</strong> "You are a social media manager for TrustLens. Write 3 Instagram captions for our free website scanner and PKR 200/month Premium launch, aimed at Mahnoor Aslam (23, Lahore student). Tone: clear, helpful, grounded. Each caption under 40 words, with a CTA and 3 hashtags. Write caption 3 in Roman Urdu."</div>
+  <ol>
+    <li><strong>Caption 1 (25 words):</strong> Before sending advance payment to a new Instagram store, run the link through TrustLens. See domain age, refund terms, and duplicate review alerts in seconds. <em>CTA: Try a free scan via the link in bio.</em> <span class="mono">#TrustLens #OnlineShoppingPakistan #CheckBeforeYouBuy</span></li>
+    <li><strong>Caption 2 (25 words):</strong> Not every 5-star review is real. TrustLens flags copied review templates, 48-hour review bursts, and missing return policies so you can decide with real evidence. <em>CTA: Save this post and check your next store free.</em> <span class="mono">#FakeReviews #ShopSafePakistan #TrustLens</span></li>
+    <li><strong>Caption 3 — Roman Urdu (28 words):</strong> Nayi website ya Insta page se order karne se pehle 10 second ruk jao. TrustLens par link daalo aur domain age, policies aur fake reviews free check karo. <em>CTA: Bio mein link hai — abhi free check karo.</em> <span class="mono">#LahoreShopping #OnlineShoppingPK #TrustLens</span></li>
+  </ol>
+
+  <h2>3. Post Visual Prompt (Image Tool)</h2>
+  <div class="prompt-box">"A young Pakistani woman at a sunlit café table in Gulberg, Lahore, holding a smartphone while comparing two skincare boxes beside a laptop, warm late-afternoon natural window lighting, calm and confident mood, realistic editorial photography with subtle navy and teal accents, square 1:1 format. Leave clean negative space in the upper-left corner for the TrustLens logo and tagline; do not generate distorted UI text."</div>
+
+  <div class="avoid-break">
+    <h2>4. Google Ads Headlines (5 Headlines · Max 30 Characters)</h2>
+    <div class="prompt-box"><strong>Final prompt:</strong> "Write 5 Google Search ad headlines for TrustLens. Target keyword: 'fake website checker Pakistan'. Each headline must be 30 characters or fewer. Include 'Free' and a clear CTA. Show the exact character count for each."</div>
+    <table>
+      <thead><tr><th style="width:8%;">#</th><th>Google Search Ad Headline</th><th style="width:15%;">Characters</th><th style="width:12%;">Max</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Check Fake Stores Free</td><td class="mono">22</td><td class="mono">30</td></tr>
+        <tr><td>2</td><td>Verify Online Shops Fast</td><td class="mono">24</td><td class="mono">30</td></tr>
+        <tr><td>3</td><td>Spot Fake Reviews in Secs</td><td class="mono">25</td><td class="mono">30</td></tr>
+        <tr><td>4</td><td>Free TrustLens Web Scanner</td><td class="mono">26</td><td class="mono">30</td></tr>
+        <tr><td>5</td><td>Shop Safe: Free Store Check</td><td class="mono">27</td><td class="mono">30</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="avoid-break">
+    <h2>5. Improve the Output (Iteration)</h2>
+    <div class="prompt-box"><strong>Final prompt:</strong> "Review Caption 1 and Caption 2 above. Make them more specific to Lahore online shoppers buying from Instagram and Daraz, remove generic words like 'elevate' or 'indulge', and give me 2 stronger versions."</div>
+    <ul>
+      <li><strong>Stronger Version A (31 words):</strong> Buying clothes or skincare from a new Lahore Instagram page asking for JazzCash advance? Paste the link into TrustLens first to check domain age, return terms, and real buyer warnings free. <em>CTA: Tap the link in bio before you transfer.</em> <span class="mono">#LahoreShopping #TrustLens #CheckBeforeYouBuy</span></li>
+      <li><strong>Stronger Version B (29 words):</strong> Seeing 500 five-star reviews on an 85%-off Daraz or flash-sale gadget? TrustLens spots copy-pasted reviews and sudden 48-hour review spikes in seconds — free on web and Chrome. <em>CTA: Run a free check at trust-lens-web.vercel.app.</em> <span class="mono">#DarazPakistan #FakeReviews #TrustLens</span></li>
+    </ul>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div class="avoid-break">
+    <h1>Checklist Before Submitting AI Output</h1>
+    <ul class="checklist">
+      <li><strong>Facts, prices and numbers checked against a real source:</strong> Confirmed against live TrustLens tiers (Free PKR 0, Premium PKR 200/month, Certified Seller Audits PKR 1,500–3,000) and URL (<span class="mono">trust-lens-web.vercel.app</span>).</li>
+      <li><strong>Character and word limits counted, not trusted:</strong> All 15 Google Ads headlines (22–27 chars), 4 descriptions (77–82 chars), and 10 Instagram captions (24–32 words) were verified in a character/word counter.</li>
+      <li><strong>Hashtags and search phrases are real and used in Pakistan:</strong> Tailored to Pakistani shoppers (<span class="mono">#DarazPakistan</span>, <span class="mono">#OnlineShoppingPakistan</span>, <span class="mono">#LahoreShopping</span>).</li>
+      <li><strong>Urdu / Roman Urdu reads naturally to a native speaker:</strong> Written in everyday Lahore student Roman Urdu rather than literal translation.</li>
+      <li><strong>No stereotypes about age, gender, class or region:</strong> Personas reflect realistic, respectful local shoppers.</li>
+      <li><strong>No real customer names, phone numbers or emails pasted into AI:</strong> All personas and Demo 5 reviews are explicitly marked as fictional classroom examples.</li>
+      <li><strong>Images don't show a product better than the real one:</strong> Image prompts reserve clean space for real TrustLens branding and authentic screenshots.</li>
+      <li><strong>Tone matches the brand and avoids generic copy:</strong> Zero buzzwords like "elevate" or "indulge"; kept TrustLens's transparent, evidence-first voice.</li>
+      <li><strong>Manual edits made and explained:</strong> Added Daraz third-party seller separation, JazzCash advance-payment scenarios, and the non-legal-verdict risk disclaimer to align the campaign with TrustLens's real Pakistani market positioning.</li>
+    </ul>
+  </div>
+
+  <div class="doc-foot">TrustLens | Digital Marketing Assignment — AI Prompts &amp; Outputs | Lahore, Pakistan</div>
+</body>
+</html>

@@ -11,14 +11,18 @@ export async function onRequest(context) {
 
   try {
     if (request.method === "GET") {
-      const [payRes, sellerRes] = await Promise.all([
+      const [payRes, sellerRes, usersRes] = await Promise.all([
         sbRest(env, "payment_requests", { query: "order=created_at.desc&limit=50&select=*" }),
-        sbRest(env, "verified_sellers", { query: "order=created_at.desc&limit=50&select=*" })
+        sbRest(env, "verified_sellers", { query: "order=created_at.desc&limit=50&select=*" }),
+        sbRest(env, "profiles", {
+          query: "order=created_at.desc&limit=100&select=id,email,full_name,plan,daily_scans_used,is_deleted,deleted_at,created_at"
+        })
       ]);
       return json({
         ok: true,
         paymentRequests: Array.isArray(payRes.data) ? payRes.data : [],
-        sellerApplications: Array.isArray(sellerRes.data) ? sellerRes.data : []
+        sellerApplications: Array.isArray(sellerRes.data) ? sellerRes.data : [],
+        users: Array.isArray(usersRes.data) ? usersRes.data : []
       });
     }
 
@@ -74,6 +78,30 @@ export async function onRequest(context) {
         body: { status: "rejected", reviewed_at: new Date().toISOString() }
       });
       return json({ ok: true });
+    }
+
+    // Soft-delete member (sets is_deleted = 1; preserves database row & audit trail)
+    if (body.action === "soft_delete_user") {
+      const targetUserId = String(body.userId || "").trim();
+      if (!targetUserId) return json({ ok: false, error: "userId is required." }, 400);
+      await sbRest(env, "profiles", {
+        method: "PATCH",
+        query: `id=eq.${encodeURIComponent(targetUserId)}`,
+        body: { is_deleted: 1, deleted_at: new Date().toISOString() }
+      });
+      return json({ ok: true, is_deleted: 1, message: "Member soft-deleted (is_deleted = 1)." });
+    }
+
+    // Restore soft-deleted member (sets is_deleted = 0)
+    if (body.action === "restore_user") {
+      const targetUserId = String(body.userId || "").trim();
+      if (!targetUserId) return json({ ok: false, error: "userId is required." }, 400);
+      await sbRest(env, "profiles", {
+        method: "PATCH",
+        query: `id=eq.${encodeURIComponent(targetUserId)}`,
+        body: { is_deleted: 0, deleted_at: null }
+      });
+      return json({ ok: true, is_deleted: 0, message: "Member restored (is_deleted = 0)." });
     }
 
     return json({ ok: false, error: "Unknown action." }, 400);

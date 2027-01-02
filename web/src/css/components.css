@@ -257,6 +257,102 @@
   margin-top: 0.25rem;
 }
 
+/* Editorial Obsidian Command Hero & Hairline Spec Ledger (Anti-Generic Layout) */
+.hero-band {
+  background: var(--bg-obsidian);
+  color: #f8fafc;
+  border-radius: var(--radius-lg);
+  padding: 2.25rem 2.35rem;
+  margin-bottom: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-md);
+}
+
+.hero-band h1 {
+  color: #ffffff;
+}
+
+.hero-band p {
+  color: #cbd5e1;
+}
+
+.hero-band .eyebrow {
+  color: #34d399;
+}
+
+.hero-band .folio {
+  background: var(--bg-obsidian-surface);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  box-shadow: none;
+}
+
+.hero-band input[type="url"] {
+  background: #090e1a;
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.hero-band input[type="url"]::placeholder {
+  color: #94a3b8;
+}
+
+.hero-band .cat-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.hero-band .cat-head {
+  color: #f1f5f9;
+}
+
+.hero-band .cat-bar {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-band .gauge-score {
+  color: #ffffff;
+}
+
+.hero-band .gauge-track {
+  stroke: rgba(255, 255, 255, 0.14);
+}
+
+.spec-ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.spec-cell {
+  padding: 1.35rem 1.4rem;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.spec-cell:last-child {
+  border-right: none;
+}
+
+@media (max-width: 880px) {
+  .hero-band {
+    padding: 1.5rem 1.25rem;
+  }
+  .spec-ledger {
+    grid-template-columns: 1fr;
+  }
+  .spec-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .spec-cell:last-child {
+    border-bottom: none;
+  }
+}
+
 /* Score Gauge */
 .score-hero {
   display: grid;

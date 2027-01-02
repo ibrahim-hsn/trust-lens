@@ -125,7 +125,8 @@ export async function onRequest(context) {
 
       const ins = await sbRest(env, "store_reviews", {
         method: "POST",
-        prefer: "return=representation",
+        query: "on_conflict=user_id,store_key",
+        prefer: "resolution=merge-duplicates,return=representation",
         body: {
           user_id: user.id,
           store_key: storeKey,
