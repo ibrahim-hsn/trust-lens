@@ -224,25 +224,40 @@
     if (!localReport) return;
 
     const ai = aiResult?.analysis || null;
-    const finalStatus = localReport.status;
+    const aiRepScore =
+      typeof ai?.reputationScore === "number" && Number.isFinite(ai.reputationScore)
+        ? Math.max(0, Math.min(100, Math.round(ai.reputationScore)))
+        : null;
+    const displayScore =
+      aiRepScore !== null ? Math.round(localReport.score * 0.6 + aiRepScore * 0.4) : localReport.score;
+    const finalStatus =
+      aiRepScore !== null
+        ? displayScore >= 75
+          ? "Low Caution"
+          : displayScore >= 50
+            ? "Moderate Caution"
+            : "High Caution"
+        : localReport.status;
     const stateCls = aiPending ? "scanning" : statusToState(finalStatus);
     const targetLabel = getDisplayTarget(snapshot, rdap);
     const dbKey = getStoreDbKey(snapshot, rdap);
 
-    const headline = ai?.headline || (aiPending ? "Evaluating store & web signals..." : targetLabel);
+    const headline = ai?.headline || (aiPending ? "Searching Trustpilot, Reddit & store signals..." : targetLabel);
     const subLine = aiPending
-      ? `${targetLabel} — Running deterministic & reputation checks`
-      : snapshot?.detectedPrice
-        ? `${targetLabel} · ${snapshot.detectedPrice}`
-        : targetLabel;
+      ? `${targetLabel} — Searching live Trustpilot, Reddit & store signals`
+      : aiRepScore !== null
+        ? `${targetLabel} · Site ${localReport.score} · Web Rep ${aiRepScore}/100`
+        : snapshot?.detectedPrice
+          ? `${targetLabel} · ${snapshot.detectedPrice}`
+          : targetLabel;
 
     setHero(
       stateCls,
-      aiPending ? "Scanning..." : `${finalStatus} · ${localReport.score}/100`,
+      aiPending ? "Scanning..." : `${finalStatus} · ${displayScore}/100`,
       headline,
       subLine,
       storeData?.verifiedSeller || null,
-      aiPending ? null : localReport.score
+      aiPending ? null : displayScore
     );
 
     renderMetrics(localReport);
@@ -295,16 +310,51 @@
     if (aiPending) {
       stack.appendChild(el("div", "skeleton-card"));
     } else {
+      const repTitle = aiResult?.fromCache
+        ? `External Reputation${aiRepScore !== null ? ` · ${aiRepScore}/100` : ""} (Cached)`
+        : `External Reputation (Trustpilot · Reddit)${aiRepScore !== null ? ` · ${aiRepScore}/100` : ""}`;
       stack.appendChild(
         createDrawer({
-          title: aiResult?.fromCache
-            ? "External Reputation (Cached · 0 credits)"
-            : "External Reputation (Trustpilot · Reddit)",
-          dotState: ai?.webComplaintsFound ? "warn" : "info",
+          title: repTitle,
+          dotState: ai?.webComplaintsFound || (aiRepScore !== null && aiRepScore < 50) ? "warn" : aiRepScore !== null && aiRepScore >= 75 ? "ok" : "info",
           open: true,
           buildBody: (body) => {
-            if (ai?.webPoints?.length) {
-              appendBullets(body, ai.webPoints);
+            if (ai) {
+              if (aiRepScore !== null) {
+                const badge = el(
+                  "div",
+                  `signal-item ${aiRepScore >= 75 ? "ok" : aiRepScore >= 50 ? "info" : "warn"}`
+                );
+                badge.appendChild(
+                  el(
+                    "div",
+                    "signal-title",
+                    `AI Customer Reputation Score: ${aiRepScore}/100${aiResult?.usedSearch ? " · Live Web Search" : ""}`
+                  )
+                );
+                if (ai.customerExperienceSummary) {
+                  badge.appendChild(el("div", "signal-detail", ai.customerExperienceSummary));
+                }
+                body.appendChild(badge);
+              } else if (ai.customerExperienceSummary) {
+                body.appendChild(el("p", "body-copy", ai.customerExperienceSummary));
+              }
+
+              if (ai.trustpilotSummary) {
+                const tp = el("div", "signal-item info");
+                tp.appendChild(el("div", "signal-title", "Trustpilot Experience"));
+                tp.appendChild(el("div", "signal-detail", ai.trustpilotSummary));
+                body.appendChild(tp);
+              }
+              if (ai.redditSummary) {
+                const rd = el("div", "signal-item info");
+                rd.appendChild(el("div", "signal-title", "Reddit Discussions"));
+                rd.appendChild(el("div", "signal-detail", ai.redditSummary));
+                body.appendChild(rd);
+              }
+              if (ai.webPoints?.length) {
+                appendBullets(body, ai.webPoints);
+              }
             } else if (aiResult && !aiResult.ok && !aiResult.limitReached) {
               body.appendChild(el("p", "body-copy", aiResult.error || "External reputation summary unavailable."));
             } else {
@@ -312,7 +362,7 @@
                 el(
                   "p",
                   "body-copy",
-                  "Local store & domain signals above used 0 AI credits. Click below only when you want an AI & web reputation scan."
+                  "Local store & domain signals above used 0 AI credits. Click below to search Trustpilot & Reddit and score real customer experiences."
                 )
               );
               const runAiBtn = el("button", "btn btn-primary full-w", "Run AI & Web Reputation Check");

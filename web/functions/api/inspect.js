@@ -116,18 +116,25 @@ export async function onRequest(context) {
       ? `${sellerName || body.title} on ${marketplaceName}`
       : body.socialHandle || body.domain || body.title || body.queryTarget || "store";
 
-    const systemPrompt = `You are TrustLens, a factual consumer-verification analyst.
-Evaluate "${targetName}". Never claim "100% fake" or "100% AI". Keep every bullet under 14 words.
-Output valid JSON ONLY:
+    const systemPrompt = `You are TrustLens, a factual consumer-verification analyst with live web search.
+Investigate "${targetName}" (domain: "${body.domain || ""}") by searching Trustpilot, Reddit, ScamAdviser, and public buyer reviews/complaints.
+Summarize real customer experiences (delivery speed, product authenticity, refunds, customer service, scam reports) AND assess the on-page store/review signals provided.
+Never claim "100% fake" or "100% genuine". Keep bullets under 16 words.
+Output valid JSON ONLY (no markdown fences):
 {
-  "headline": "5-8 word factual summary",
+  "headline": "5-8 word factual verdict",
+  "reputationScore": 72,
+  "customerExperienceSummary": "2-3 concise sentences summarizing real buyer experiences across Trustpilot, Reddit, and the store page.",
+  "trustpilotSummary": "Trustpilot rating/sentiment or 'No Trustpilot listing found.'",
+  "redditSummary": "Reddit buyer feedback/threads or 'No Reddit discussions found.'",
   "webComplaintsFound": false,
   "imageSuspect": false,
-  "webPoints": ["Short bullet 1", "Short bullet 2"],
-  "aiPoints": ["Short bullet 1", "Short bullet 2"],
-  "sellerPoints": ["Short bullet 1", "Short bullet 2"],
-  "nextSteps": ["Short action 1", "Short action 2"]
-}`;
+  "webPoints": ["Key external finding 1", "Key external finding 2", "Key external finding 3"],
+  "aiPoints": ["On-page content/photo cue 1", "On-page content/photo cue 2"],
+  "sellerPoints": ["Store/policy/review finding 1", "Store/policy/review finding 2"],
+  "nextSteps": ["Practical buyer action 1", "Practical buyer action 2"]
+}
+If no public Trustpilot/Reddit reviews exist for the store, set "reputationScore": null and state that clearly instead of guessing.`;
 
     const extractedReviews = Array.isArray(body.reviews)
       ? body.reviews.slice(0, 12).map((r) => ({
@@ -156,7 +163,7 @@ Output valid JSON ONLY:
       contents: [{ role: "user", parts: [textPart] }],
       generationConfig: {
         ...(isModernNoTemp(modelId) ? {} : { temperature: 0 }),
-        maxOutputTokens: isPremium ? 900 : 700,
+        maxOutputTokens: isPremium ? 1100 : 900,
         ...(modelId.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
         responseMimeType: "application/json"
       }
@@ -175,33 +182,40 @@ Output valid JSON ONLY:
 
     let usedSearch = false;
     let gResult = null;
-    const searchEnabled = isPremium && String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
+    // Enable live Google Search Grounding (Trustpilot / Reddit) for all signed-in users
+    // (Free users are still capped at 3/day and only spend a credit when they click the button)
+    const searchEnabled = String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
 
     if (searchEnabled) {
       const groundedParts = [textPart];
-      const rawShot = typeof body.screenshotBase64 === "string" ? body.screenshotBase64 : "";
+      const rawShot = isPremium && typeof body.screenshotBase64 === "string" ? body.screenshotBase64 : "";
       // Cap inline image size (~300KB base64) so multimodal TPM spikes do not trigger avoidable 429s
       if (rawShot && rawShot.length <= 320000) {
         groundedParts.push({ inlineData: { mimeType: "image/jpeg", data: rawShot } });
       }
 
-      const primaryModel = modelChain[0];
-      const groundedPayload = {
+      const buildGroundedPayload = (modelId) => ({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: "user", parts: groundedParts }],
         generationConfig: {
-          ...(isModernNoTemp(primaryModel) ? {} : { temperature: 0 }),
-          maxOutputTokens: 1000,
-          ...(primaryModel.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          ...(isModernNoTemp(modelId) ? {} : { temperature: 0 }),
+          maxOutputTokens: 1100,
+          ...(modelId.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {})
         },
         tools: [{ google_search: {} }]
-      };
+      });
 
-      gResult = await callGemini(geminiEndpoint(primaryModel), groundedPayload);
+      const primaryModel = modelChain[0];
+      gResult = await callGemini(geminiEndpoint(primaryModel), buildGroundedPayload(primaryModel));
+      // If primary model has a 503 high-demand spike, try grounded search on the second model before dropping search
+      if (!gResult.ok && gResult.status === 503 && modelChain[1]) {
+        gResult = await callGemini(geminiEndpoint(modelChain[1]), buildGroundedPayload(modelChain[1]));
+      }
+
       if (gResult.ok) {
         usedSearch = true;
       } else if ([400, 403, 404, 429, 500, 503].includes(gResult.status)) {
-        // Grounding quota, tool rejection, or 503 high-demand spike: fall back across standard JSON model chain
+        // Grounding quota, tool rejection, or high-demand spike: fall back across standard JSON model chain
         gResult = await callStandardWithFallback();
       }
     } else {

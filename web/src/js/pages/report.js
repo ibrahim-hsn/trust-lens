@@ -73,7 +73,7 @@ if (!record?.report) {
     aiBtn.disabled = true;
     aiBtn.textContent = "Generating...";
     aiBox.classList.remove("hidden");
-    aiText.textContent = "Writing a plain-English summary of your rule-based findings...";
+    aiText.textContent = "Searching Trustpilot, Reddit & public reviews to summarize customer experience...";
 
     try {
       const res = await apiRequest("/api/explain", {
@@ -88,15 +88,49 @@ if (!record?.report) {
         }
       });
       if (res.ok && res.data?.explanation) {
-        aiText.textContent = res.data.explanation;
+        clear(aiText);
+        if (typeof res.data.reputationScore === "number") {
+          aiText.appendChild(
+            el("div", {
+              style: "font-weight:700;margin-bottom:0.45rem;color:var(--accent);",
+              text: `AI Web Reputation Score (Trustpilot & Reddit): ${res.data.reputationScore}/100${res.data.usedSearch ? " · Live Web Search" : ""}`
+            })
+          );
+        }
+        aiText.appendChild(el("p", { style: "margin:0 0 0.55rem 0;", text: res.data.explanation }));
+        if (res.data.trustpilotSummary) {
+          aiText.appendChild(
+            el("p", { style: "margin:0 0 0.35rem 0;font-size:0.88rem;", text: `Trustpilot: ${res.data.trustpilotSummary}` })
+          );
+        }
+        if (res.data.redditSummary) {
+          aiText.appendChild(
+            el("p", { style: "margin:0 0 0.45rem 0;font-size:0.88rem;", text: `Reddit: ${res.data.redditSummary}` })
+          );
+        }
+        if (Array.isArray(res.data.webSources) && res.data.webSources.length) {
+          const srcWrap = el("div", { style: "display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem;" });
+          res.data.webSources.forEach((s) => {
+            const a = el("a", {
+              href: s.url,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              class: "btn btn-ghost",
+              style: "font-size:0.78rem;padding:0.2rem 0.55rem;",
+              text: s.title
+            });
+            srcWrap.appendChild(a);
+          });
+          aiText.appendChild(srcWrap);
+        }
       } else {
-        aiText.textContent = res.data?.error || "Configure GEMINI_API_KEY on Cloudflare Pages to enable optional AI explanations.";
+        aiText.textContent = res.data?.error || "Configure GEMINI_API_KEY on Vercel to enable AI Web Reputation analysis.";
       }
     } catch {
-      aiText.textContent = "Optional AI explanation endpoint is offline in local static mode.";
+      aiText.textContent = "AI Web Reputation endpoint is offline in local static mode.";
     } finally {
       aiBtn.disabled = false;
-      aiBtn.textContent = "Plain-English AI Summary";
+      aiBtn.textContent = "AI Web Reputation & Summary";
     }
   });
 
