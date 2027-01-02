@@ -1,4 +1,5 @@
 import { json, getAuthenticatedProfile, getGeminiModelChain } from "./_lib/supabase.js";
+import { searchExternalWithSerper } from "./_lib/serper.js";
 
 function parseLooseJson(rawText) {
   if (!rawText) return null;
@@ -72,7 +73,22 @@ export async function onRequest(context) {
     const cleanDomain = domain.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
     const brandName = cleanDomain.includes(".") ? cleanDomain.split(".")[0].replace(/[-_]+/g, " ") : domain;
 
-    const prompt = `Use Google Search right now to investigate "${brandName}" (${cleanDomain}) on Trustpilot and Reddit.
+    const serper = await searchExternalWithSerper(env, { domain: cleanDomain, targetName: domain });
+
+    const prompt = serper.usedSerper
+      ? `Analyze "${brandName}" (${cleanDomain}) using the LIVE Google Search results from Trustpilot and Reddit below plus the rule-based TrustLens report.
+Never claim a seller is "100% scam" or "100% genuine".
+Return valid JSON ONLY (no markdown fences):
+{
+  "reputationScore": 75,
+  "trustpilotSummary": "Trustpilot star rating, review count, and key customer experience (or 'No Trustpilot listing found.' if liveTrustpilotResults is empty)",
+  "redditSummary": "Summary of real Reddit buyer feedback/threads (or 'No Reddit discussions found.' if liveRedditResults is empty)",
+  "explanation": "3-4 clear sentences combining the rule-based score with real Trustpilot/Reddit customer experiences and what to check next."
+}
+Only set "reputationScore": null if both liveTrustpilotResults and liveRedditResults are empty.
+Live Google Search Results: ${JSON.stringify({ liveTrustpilotResults: serper.trustpilotResults, liveRedditResults: serper.redditResults })}
+Rule-based report data: ${JSON.stringify(body)}`
+      : `Use Google Search right now to investigate "${brandName}" (${cleanDomain}) on Trustpilot and Reddit.
 Search specifically for:
 1) "${brandName}" reddit (buyer discussions, delivery, product quality, complaints)
 2) "${cleanDomain}" trustpilot AND "${brandName}" trustpilot (star rating, review count, customer feedback)
@@ -119,7 +135,7 @@ Rule-based report data: ${JSON.stringify(body)}`;
       return { ok: res.ok, status: res.status, data, model, usedSearch: withSearch };
     };
 
-    const searchEnabled = String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
+    const searchEnabled = !serper.usedSerper && String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
     let result = null;
 
     if (searchEnabled) {
@@ -150,12 +166,16 @@ Rule-based report data: ${JSON.stringify(body)}`;
       return json({
         ok: true,
         model: result.model,
-        usedSearch: result.usedSearch,
+        usedSearch: serper.usedSerper || result.usedSearch,
         reputationScore: repScore,
         trustpilotSummary: parsed?.trustpilotSummary || "",
         redditSummary: parsed?.redditSummary || "",
         explanation: parsed?.explanation || rawText || "No summary returned.",
-        webSources: result.usedSearch ? extractGroundingSources(candidate) : []
+        webSources: serper.usedSerper
+          ? serper.sources
+          : result.usedSearch
+            ? extractGroundingSources(candidate)
+            : []
       });
     }
 

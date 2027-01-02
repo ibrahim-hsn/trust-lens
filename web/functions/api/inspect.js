@@ -6,6 +6,7 @@ import {
   todayPktDate,
   FREE_DAILY_LIMIT
 } from "./_lib/supabase.js";
+import { searchExternalWithSerper } from "./_lib/serper.js";
 
 function parseLooseJson(rawText) {
   if (!rawText) return null;
@@ -154,8 +155,35 @@ Only set "reputationScore": null if live Google Search truly finds zero Trustpil
         }))
       : [];
 
+    const serper = await searchExternalWithSerper(env, {
+      domain: cleanDomainForBrand,
+      sellerName: isMarketplace ? sellerName : "",
+      targetName
+    });
+
     const textPart = {
-      text: `Use Google Search right now to investigate "${brandName}" (domain: ${cleanDomainForBrand || targetName}).
+      text: serper.usedSerper
+        ? `Analyze "${brandName}" (domain: ${cleanDomainForBrand || targetName}) using the LIVE Google Search results from Trustpilot and Reddit provided below, plus the on-page store context.
+Summarize real customer experiences accurately. If liveTrustpilotResults or liveRedditResults contain entries, you MUST summarize them and compute a realistic reputationScore (0-100). Never invent reviews not present below.
+
+Live Google Search Results:
+${JSON.stringify({
+  liveTrustpilotResults: serper.trustpilotResults,
+  liveRedditResults: serper.redditResults
+})}
+
+On-page store context:
+${JSON.stringify({
+  target: targetName,
+  brandName,
+  domain: cleanDomainForBrand || body.domain || "",
+  domainAgeDays: body.domainAgeDays ?? null,
+  price: body.detectedPrice || null,
+  title: body.title || "",
+  reviews: extractedReviews,
+  excerpt: String(body.textExcerpt || "").slice(0, 1200)
+})}`
+        : `Use Google Search right now to investigate "${brandName}" (domain: ${cleanDomainForBrand || targetName}).
 Search specifically for:
 1) "${brandName}" reddit (check buyer reviews, delivery, quality, and complaints on Reddit)
 2) "${cleanDomainForBrand || brandName}" trustpilot AND "${brandName}" trustpilot (check star rating, review count, and customer complaints)
@@ -176,16 +204,23 @@ ${JSON.stringify({
 
     const isModernNoTemp = (m) => m.startsWith("gemini-3.5") || m.startsWith("gemini-3.6");
 
-    const buildStandardPayload = (modelId) => ({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: "user", parts: [textPart] }],
-      generationConfig: {
-        ...(isModernNoTemp(modelId) ? {} : { temperature: 0 }),
-        maxOutputTokens: isPremium ? 1100 : 900,
-        ...(modelId.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-        responseMimeType: "application/json"
+    const buildStandardPayload = (modelId) => {
+      const parts = [textPart];
+      const rawShot = isPremium && typeof body.screenshotBase64 === "string" ? body.screenshotBase64 : "";
+      if (serper.usedSerper && rawShot && rawShot.length <= 320000) {
+        parts.push({ inlineData: { mimeType: "image/jpeg", data: rawShot } });
       }
-    });
+      return {
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          ...(isModernNoTemp(modelId) ? {} : { temperature: 0 }),
+          maxOutputTokens: isPremium ? 1100 : 900,
+          ...(modelId.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          responseMimeType: "application/json"
+        }
+      };
+    };
 
     const callStandardWithFallback = async () => {
       let lastRes = null;
@@ -198,11 +233,9 @@ ${JSON.stringify({
       return lastRes;
     };
 
-    let usedSearch = false;
+    let usedSearch = serper.usedSerper;
     let gResult = null;
-    // Enable live Google Search Grounding (Trustpilot / Reddit) for all signed-in users
-    // (Free users are still capped at 3/day and only spend a credit when they click the button)
-    const searchEnabled = String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
+    const searchEnabled = !serper.usedSerper && String(env.GEMINI_ENABLE_SEARCH_GROUNDING || "true").toLowerCase() !== "false";
 
     if (searchEnabled) {
       const groundedParts = [textPart];
@@ -279,7 +312,11 @@ ${JSON.stringify({
       body: { daily_scans_used: newScansUsed, last_scan_date: todayPktDate() }
     });
 
-    const webSources = usedSearch ? extractGroundingSources(candidate) : [];
+    const webSources = serper.usedSerper
+      ? serper.sources
+      : usedSearch
+        ? extractGroundingSources(candidate)
+        : [];
 
     return json({
       ok: true,

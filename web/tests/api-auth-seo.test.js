@@ -310,6 +310,111 @@ test("Live Google Search Grounding: passes clean root brand prompt (no null/empt
   );
 });
 
+test("Serper.dev Live Google Search: fetches Trustpilot & Reddit results and bypasses Gemini Grounding quota", async () => {
+  const today = todayPktDate();
+  const profile = {
+    id: "user_serper",
+    email: "serper@example.com",
+    plan: "free",
+    premium_expires_at: null,
+    daily_scans_used: 0,
+    last_scan_date: today
+  };
+
+  const serperQueries = [];
+  let geminiPayload = null;
+
+  await withMockFetch(
+    async (url, opts = {}) => {
+      const u = String(url);
+      if (u.endsWith("/auth/v1/user")) {
+        return jsonResponse({ id: "user_serper", email: "serper@example.com", email_confirmed_at: "2026-11-15T00:00:00Z" });
+      }
+      if (u.includes("/rest/v1/profiles") && (!opts.method || opts.method === "GET")) {
+        return jsonResponse([profile]);
+      }
+      if (u.includes("/rest/v1/profiles") && opts.method === "PATCH") {
+        Object.assign(profile, JSON.parse(opts.body));
+        return jsonResponse([profile]);
+      }
+      if (u === "https://google.serper.dev/search") {
+        const body = JSON.parse(opts.body);
+        serperQueries.push(body.q);
+        if (body.q.includes("site:reddit.com")) {
+          return jsonResponse({
+            organic: [
+              {
+                title: "I ordered from coolkapray so you don't have to",
+                link: "https://www.reddit.com/r/PakistanFashionAdvice/comments/123/coolkapray/",
+                snippet: "Fabric quality was thinner than advertised and exchange took 2 weeks."
+              }
+            ]
+          });
+        }
+        return jsonResponse({
+          organic: [
+            {
+              title: "Zero Lifestyle Reviews | Trustpilot",
+              link: "https://www.trustpilot.com/review/zerolifestyle.co",
+              snippet: "Customers report mixed warranty support and fast shipping.",
+              rating: 3.4,
+              ratingCount: 142
+            }
+          ]
+        });
+      }
+      if (u.includes("generativelanguage.googleapis.com")) {
+        geminiPayload = JSON.parse(opts.body);
+        return jsonResponse({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      headline: "Mixed Trustpilot & Reddit customer feedback",
+                      reputationScore: 62,
+                      customerExperienceSummary: "Trustpilot shows 3.4/5 across 142 reviews while Reddit buyers note slow exchanges.",
+                      trustpilotSummary: "3.4/5 across 142 reviews on Trustpilot.",
+                      redditSummary: "r/PakistanFashionAdvice buyers report thinner fabric and slow exchanges.",
+                      webComplaintsFound: true,
+                      imageSuspect: false,
+                      webPoints: ["Trustpilot 3.4/5 (142 reviews)", "Reddit exchange complaints"],
+                      aiPoints: ["Product text is standard"],
+                      sellerPoints: ["Verify return policy"],
+                      nextSteps: ["Use Cash on Delivery"]
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        });
+      }
+      throw new Error(`Unexpected fetch: ${u}`);
+    },
+    async () => {
+      const res = await inspectHandler({
+        request: new Request("https://trust-lens-web.vercel.app/api/inspect", {
+          method: "POST",
+          headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: "zerolifestyle.co", title: "Zero Lifestyle" })
+        }),
+        env: { ...TEST_ENV, SERPER_API_KEY: "serper_test_key" }
+      });
+      const data = await res.json();
+      assert.equal(res.status, 200);
+      assert.equal(data.ok, true);
+      assert.equal(data.usedSearch, true);
+      assert.equal(data.analysis.reputationScore, 62);
+      assert.equal(serperQueries.length, 2);
+      assert.equal(geminiPayload.tools, undefined);
+      assert.ok(data.webSources.some((s) => s.url.includes("trustpilot.com/review/zerolifestyle.co")));
+      assert.ok(data.webSources.some((s) => s.url.includes("reddit.com/r/PakistanFashionAdvice")));
+    }
+  );
+});
+
 test("Premium HTTP 429 Fix: Premium account with 25 scans bypasses Free limit and auto-falls back when Google Search Grounding returns 429", async () => {
   const today = todayPktDate();
   const futureExpiry = new Date(Date.now() + 15 * 86400000).toISOString();
