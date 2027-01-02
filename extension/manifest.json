@@ -25,6 +25,7 @@
   ],
   "host_permissions": [
     "https://rdap.org/*",
+    "https://www.reddit.com/*",
     "https://trust-lens-web.vercel.app/*"
   ],
   "background": {
