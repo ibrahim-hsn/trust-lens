@@ -6,7 +6,6 @@ import {
   todayPktDate,
   FREE_DAILY_LIMIT
 } from "./_lib/supabase.js";
-import { fetchLiveExternalSignals } from "./_lib/reputation.js";
 
 function parseLooseJson(rawText) {
   if (!rawText) return null;
@@ -117,20 +116,27 @@ export async function onRequest(context) {
       ? `${sellerName || body.title} on ${marketplaceName}`
       : body.socialHandle || body.domain || body.title || body.queryTarget || "store";
 
-    const systemPrompt = `You are TrustLens, a factual consumer-verification analyst with live web search.
-Investigate "${targetName}" (domain: "${body.domain || ""}") using BOTH:
-1. The live fetched "redditThreads" and "trustpilotLive" evidence provided in the user JSON below, AND
-2. Live Google Search queries including "site:reddit.com" and "site:trustpilot.com" for this brand/store.
-Summarize real customer experiences (delivery speed, product authenticity, refunds, customer service, scam reports) AND assess the on-page store/review signals provided.
-If "redditThreads" is non-empty, you MUST summarize those discussions in "redditSummary" — NEVER say "No Reddit discussions found" when threads are provided.
+    const cleanDomainForBrand = String(body.domain || "")
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0];
+    const rootBrand = cleanDomainForBrand
+      ? cleanDomainForBrand.split(".")[0].replace(/[-_]+/g, " ").trim()
+      : "";
+    const brandName = (isMarketplace && sellerName) ? sellerName : (rootBrand.length >= 3 ? rootBrand : targetName);
+
+    const systemPrompt = `You are TrustLens, a factual consumer-verification analyst with live Google Search.
+Always use Google Search to check real customer reviews on Trustpilot and Reddit BEFORE writing your JSON response.
 Never claim "100% fake" or "100% genuine". Keep bullets under 16 words.
-Output valid JSON ONLY (no markdown fences):
+Output valid JSON ONLY (no markdown fences, no commentary outside JSON):
 {
   "headline": "5-8 word factual verdict",
   "reputationScore": 72,
   "customerExperienceSummary": "2-3 concise sentences summarizing real buyer experiences across Trustpilot, Reddit, and the store page.",
-  "trustpilotSummary": "Trustpilot rating/sentiment or 'No Trustpilot listing found.'",
-  "redditSummary": "Reddit buyer feedback/threads or 'No Reddit discussions found.'",
+  "trustpilotSummary": "Trustpilot star rating, review count, and common buyer feedback (or 'No Trustpilot listing found.' only if Google Search confirms none).",
+  "redditSummary": "Summary of real Reddit buyer discussions and subreddits (or 'No Reddit discussions found.' only if Google Search confirms none).",
   "webComplaintsFound": false,
   "imageSuspect": false,
   "webPoints": ["Key external finding 1", "Key external finding 2", "Key external finding 3"],
@@ -138,7 +144,7 @@ Output valid JSON ONLY (no markdown fences):
   "sellerPoints": ["Store/policy/review finding 1", "Store/policy/review finding 2"],
   "nextSteps": ["Practical buyer action 1", "Practical buyer action 2"]
 }
-If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live data nor search), set "reputationScore": null and state that clearly instead of guessing.`;
+Only set "reputationScore": null if live Google Search truly finds zero Trustpilot and zero Reddit discussions.`;
 
     const extractedReviews = Array.isArray(body.reviews)
       ? body.reviews.slice(0, 12).map((r) => ({
@@ -148,62 +154,24 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
         }))
       : [];
 
-    const externalLive = await fetchLiveExternalSignals({
-      domain: body.domain || "",
-      sellerName: isMarketplace ? sellerName : "",
-      targetName
-    });
-
-    // Merge Reddit threads fetched directly by the Chrome extension (user's residential IP — never datacenter-blocked)
-    const clientReddit = Array.isArray(body.redditThreads)
-      ? body.redditThreads
-          .filter((t) => t && t.title && typeof t.url === "string" && t.url.includes("reddit.com"))
-          .slice(0, 5)
-          .map((t) => ({
-            title: String(t.title).slice(0, 140),
-            subreddit: String(t.subreddit || "Reddit").slice(0, 40),
-            score: typeof t.score === "number" ? t.score : null,
-            numComments: typeof t.numComments === "number" ? t.numComments : null,
-            snippet: String(t.snippet || "").slice(0, 220),
-            url: String(t.url)
-          }))
-      : [];
-
-    const combinedReddit = [];
-    const seenRedditUrls = new Set();
-    for (const t of [...clientReddit, ...externalLive.redditThreads]) {
-      if (!t?.url || seenRedditUrls.has(t.url)) continue;
-      seenRedditUrls.add(t.url);
-      combinedReddit.push(t);
-      if (combinedReddit.length >= 5) break;
-    }
-
-    const combinedDirectSources = [...externalLive.directSources];
-    for (const t of clientReddit.slice(0, 3)) {
-      if (!combinedDirectSources.some((s) => s.url === t.url)) {
-        combinedDirectSources.push({
-          title: `${t.subreddit}: ${t.title.slice(0, 42)}`,
-          url: t.url
-        });
-      }
-    }
-
-    const cleanDomainForBrand = String(body.domain || "").replace(/^www\./i, "").toLowerCase();
-    const brandName = cleanDomainForBrand ? cleanDomainForBrand.split(".")[0] : targetName;
-
     const textPart = {
-      text: JSON.stringify({
-        target: targetName,
-        brandName,
-        domain: body.domain || "",
-        domainAgeDays: body.domainAgeDays ?? null,
-        price: body.detectedPrice || null,
-        title: body.title || "",
-        reviews: extractedReviews,
-        trustpilotLive: externalLive.trustpilotLive,
-        redditThreads: combinedReddit,
-        excerpt: String(body.textExcerpt || "").slice(0, 1200)
-      })
+      text: `Use Google Search right now to investigate "${brandName}" (domain: ${cleanDomainForBrand || targetName}).
+Search specifically for:
+1) "${brandName}" reddit (check buyer reviews, delivery, quality, and complaints on Reddit)
+2) "${cleanDomainForBrand || brandName}" trustpilot AND "${brandName}" trustpilot (check star rating, review count, and customer complaints)
+3) "${brandName}" reviews legit OR scam
+
+On-page store context:
+${JSON.stringify({
+  target: targetName,
+  brandName,
+  domain: cleanDomainForBrand || body.domain || "",
+  domainAgeDays: body.domainAgeDays ?? null,
+  price: body.detectedPrice || null,
+  title: body.title || "",
+  reviews: extractedReviews,
+  excerpt: String(body.textExcerpt || "").slice(0, 1200)
+})}`
     };
 
     const isModernNoTemp = (m) => m.startsWith("gemini-3.5") || m.startsWith("gemini-3.6");
@@ -255,17 +223,18 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
         tools: [{ google_search: {} }]
       });
 
-      const primaryModel = modelChain[0];
-      gResult = await callGemini(geminiEndpoint(primaryModel), buildGroundedPayload(primaryModel));
-      // If primary model has a 503 high-demand spike, try grounded search on the second model before dropping search
-      if (!gResult.ok && gResult.status === 503 && modelChain[1]) {
-        gResult = await callGemini(geminiEndpoint(modelChain[1]), buildGroundedPayload(modelChain[1]));
+      // Try grounded Google Search across the model chain on 503/500/404/400; immediately fall back to standard JSON on 429
+      for (const candidateModel of modelChain) {
+        gResult = await callGemini(geminiEndpoint(candidateModel), buildGroundedPayload(candidateModel));
+        if (gResult.ok) {
+          usedSearch = true;
+          break;
+        }
+        if (gResult.status === 429 || gResult.status === 403) break;
+        if (![400, 404, 500, 503].includes(gResult.status)) break;
       }
 
-      if (gResult.ok) {
-        usedSearch = true;
-      } else if ([400, 403, 404, 429, 500, 503].includes(gResult.status)) {
-        // Grounding quota, tool rejection, or high-demand spike: fall back across standard JSON model chain
+      if (!usedSearch && [400, 403, 404, 429, 500, 503].includes(gResult?.status)) {
         gResult = await callStandardWithFallback();
       }
     } else {
@@ -310,14 +279,7 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
       body: { daily_scans_used: newScansUsed, last_scan_date: todayPktDate() }
     });
 
-    const mergedSources = [];
-    const seenUrls = new Set();
-    for (const src of [...combinedDirectSources, ...(usedSearch ? extractGroundingSources(candidate) : [])]) {
-      if (!src?.url || seenUrls.has(src.url)) continue;
-      seenUrls.add(src.url);
-      mergedSources.push(src);
-      if (mergedSources.length >= 6) break;
-    }
+    const webSources = usedSearch ? extractGroundingSources(candidate) : [];
 
     return json({
       ok: true,
@@ -325,8 +287,8 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
       scansUsed: newScansUsed,
       dailyLimit: FREE_DAILY_LIMIT,
       scansRemaining: isPremium ? null : Math.max(0, FREE_DAILY_LIMIT - newScansUsed),
-      usedSearch: usedSearch || combinedDirectSources.length > 0,
-      webSources: mergedSources,
+      usedSearch,
+      webSources,
       analysis: parsed || {
         headline: `Checked ${targetName}`,
         webComplaintsFound: false,
