@@ -224,17 +224,40 @@ async function handleAuth(message) {
   }
 }
 
+function normalizeCacheKey(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return s.split("?")[0].split("#")[0].replace(/\/+$/, "");
+  }
+}
+
+async function getCachedInspect(rawKey) {
+  const { tlProfile } = await getStoredAuth();
+  const plan = tlProfile?.plan || "free";
+  const norm = normalizeCacheKey(rawKey);
+  if (!norm) return null;
+  const cacheKey = `tl_v5_${plan}_${norm}`;
+  const cached = await chrome.storage.local.get([cacheKey]);
+  const entry = cached?.[cacheKey];
+  if (entry && Date.now() - entry.ts < CACHE_TTL_MS) {
+    return { ...entry.result, fromCache: true };
+  }
+  return null;
+}
+
 async function runBackendInspect(payload) {
   const { tlProfile } = await getStoredAuth();
   const plan = tlProfile?.plan || "free";
-  const cacheKey = `tl_v5_${plan}_${payload.cacheKey || payload.url || payload.queryTarget}`;
+  const norm = normalizeCacheKey(payload.cacheKey || payload.url || payload.queryTarget);
+  const cacheKey = `tl_v5_${plan}_${norm}`;
 
   if (!payload.forceRefresh) {
-    const cached = await chrome.storage.local.get([cacheKey]);
-    const entry = cached?.[cacheKey];
-    if (entry && Date.now() - entry.ts < CACHE_TTL_MS) {
-      return { ...entry.result, fromCache: true };
-    }
+    const hit = await getCachedInspect(norm);
+    if (hit) return hit;
   }
 
   const screenshotBase64 =
@@ -425,6 +448,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === "LOOKUP_RDAP") {
     return replyAsync(lookupRdap(message.hostname), sendResponse);
+  }
+  if (message?.type === "CHECK_INSPECT_CACHE") {
+    return replyAsync(getCachedInspect(message.cacheKey), sendResponse);
   }
   if (message?.type === "BACKEND_INSPECT") {
     return replyAsync(runBackendInspect(message.payload), sendResponse);
