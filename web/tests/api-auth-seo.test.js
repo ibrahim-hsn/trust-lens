@@ -146,6 +146,84 @@ test("Free vs Premium & Usage Isolation: Free hits 3/day cap while isolated Free
   );
 });
 
+test("Gemini 503 High-Demand Fallback: automatically falls back to secondary model when primary returns 503", async () => {
+  const today = todayPktDate();
+  const profile = {
+    id: "user_503",
+    email: "user503@example.com",
+    plan: "free",
+    premium_expires_at: null,
+    daily_scans_used: 0,
+    last_scan_date: today
+  };
+
+  const modelsTried = [];
+
+  await withMockFetch(
+    async (url, opts = {}) => {
+      const u = String(url);
+      if (u.endsWith("/auth/v1/user")) {
+        return jsonResponse({ id: "user_503", email: "user503@example.com", email_confirmed_at: "2026-11-15T00:00:00Z" });
+      }
+      if (u.includes("/rest/v1/profiles") && (!opts.method || opts.method === "GET")) {
+        return jsonResponse([profile]);
+      }
+      if (u.includes("/rest/v1/profiles") && opts.method === "PATCH") {
+        Object.assign(profile, JSON.parse(opts.body));
+        return jsonResponse([profile]);
+      }
+      if (u.includes("generativelanguage.googleapis.com")) {
+        const match = u.match(/models\/([^:]+):generateContent/);
+        const model = match ? decodeURIComponent(match[1]) : "";
+        modelsTried.push(model);
+        if (model === "gemini-3.5-flash-lite") {
+          return jsonResponse(
+            { error: { code: 503, message: "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later." } },
+            503
+          );
+        }
+        return jsonResponse({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      headline: "Fallback model answered cleanly",
+                      webComplaintsFound: false,
+                      imageSuspect: false,
+                      webPoints: ["No major complaints found"],
+                      aiPoints: ["Product text looks normal"],
+                      sellerPoints: ["Policies visible"],
+                      nextSteps: ["Use Cash on Delivery if unsure"]
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        });
+      }
+      throw new Error(`Unexpected fetch: ${u}`);
+    },
+    async () => {
+      const res = await inspectHandler({
+        request: new Request("https://trust-lens-web.vercel.app/api/inspect", {
+          method: "POST",
+          headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: "example-shop.pk", title: "Example Shop" })
+        }),
+        env: TEST_ENV
+      });
+      const data = await res.json();
+      assert.equal(res.status, 200);
+      assert.equal(data.ok, true);
+      assert.equal(data.analysis.headline, "Fallback model answered cleanly");
+      assert.deepEqual(modelsTried, ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+    }
+  );
+});
+
 test("Premium HTTP 429 Fix: Premium account with 25 scans bypasses Free limit and auto-falls back when Google Search Grounding returns 429", async () => {
   const today = todayPktDate();
   const futureExpiry = new Date(Date.now() + 15 * 86400000).toISOString();

@@ -46,6 +46,12 @@ export function normalizeGeminiModel(rawModel) {
   return cleaned;
 }
 
+export function getGeminiModelChain(rawModel) {
+  const primary = normalizeGeminiModel(rawModel);
+  const fallbacks = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
+  return [...new Set([primary, ...fallbacks])];
+}
+
 export function todayPktDate() {
   const pktMs = Date.now() + 5 * 60 * 60 * 1000;
   return new Date(pktMs).toISOString().slice(0, 10);

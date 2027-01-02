@@ -2,7 +2,7 @@ import {
   json,
   sbRest,
   getAuthenticatedProfile,
-  normalizeGeminiModel,
+  getGeminiModelChain,
   todayPktDate,
   FREE_DAILY_LIMIT
 } from "./_lib/supabase.js";
@@ -103,10 +103,11 @@ export async function onRequest(context) {
       return json({ ok: false, error: "Server GEMINI_API_KEY is not configured." }, 500);
     }
 
-    const model = normalizeGeminiModel(env.GEMINI_MODEL);
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model
-    )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+    const modelChain = getGeminiModelChain(env.GEMINI_MODEL);
+    const geminiEndpoint = (modelId) =>
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        modelId
+      )}:generateContent?key=${encodeURIComponent(geminiKey)}`;
 
     const isMarketplace = Boolean(body.sellerSignals?.isMarketplace);
     const sellerName = body.sellerSignals?.sellerName;
@@ -148,16 +149,29 @@ Output valid JSON ONLY:
       })
     };
 
-    const buildStandardPayload = () => ({
+    const isModernNoTemp = (m) => m.startsWith("gemini-3.5") || m.startsWith("gemini-3.6");
+
+    const buildStandardPayload = (modelId) => ({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [textPart] }],
       generationConfig: {
-        temperature: 0,
+        ...(isModernNoTemp(modelId) ? {} : { temperature: 0 }),
         maxOutputTokens: isPremium ? 900 : 700,
-        ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...(modelId.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
         responseMimeType: "application/json"
       }
     });
+
+    const callStandardWithFallback = async () => {
+      let lastRes = null;
+      for (const candidateModel of modelChain) {
+        const res = await callGemini(geminiEndpoint(candidateModel), buildStandardPayload(candidateModel));
+        lastRes = { ...res, model: candidateModel };
+        if (res.ok) return lastRes;
+        if (![404, 429, 500, 503].includes(res.status)) break;
+      }
+      return lastRes;
+    };
 
     let usedSearch = false;
     let gResult = null;
@@ -171,26 +185,27 @@ Output valid JSON ONLY:
         groundedParts.push({ inlineData: { mimeType: "image/jpeg", data: rawShot } });
       }
 
+      const primaryModel = modelChain[0];
       const groundedPayload = {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: "user", parts: groundedParts }],
         generationConfig: {
-          temperature: 0,
+          ...(isModernNoTemp(primaryModel) ? {} : { temperature: 0 }),
           maxOutputTokens: 1000,
-          ...(model.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {})
+          ...(primaryModel.includes("2.5") ? { thinkingConfig: { thinkingBudget: 0 } } : {})
         },
         tools: [{ google_search: {} }]
       };
 
-      gResult = await callGemini(endpoint, groundedPayload);
+      gResult = await callGemini(geminiEndpoint(primaryModel), groundedPayload);
       if (gResult.ok) {
         usedSearch = true;
-      } else if (gResult.status === 429 || gResult.status === 400 || gResult.status === 403) {
-        // Grounding tool quota or model tool-config rejected: gracefully fall back to standard JSON generation
-        gResult = await callGemini(endpoint, buildStandardPayload());
+      } else if ([400, 403, 404, 429, 500, 503].includes(gResult.status)) {
+        // Grounding quota, tool rejection, or 503 high-demand spike: fall back across standard JSON model chain
+        gResult = await callStandardWithFallback();
       }
     } else {
-      gResult = await callGemini(endpoint, buildStandardPayload());
+      gResult = await callStandardWithFallback();
     }
 
     if (!gResult.ok) {
@@ -203,6 +218,17 @@ Output valid JSON ONLY:
             error: "AI summary service is temporarily rate-limited by upstream quota. Your deterministic Trust Score remains accurate — please retry in 60 seconds."
           },
           429
+        );
+      }
+      if (gResult.status === 503) {
+        return json(
+          {
+            ok: false,
+            code: "UPSTREAM_HIGH_DEMAND",
+            plan: profile.plan,
+            error: "AI models are experiencing temporary high demand. Your Trust Score and local checks above are accurate — please retry in a moment."
+          },
+          503
         );
       }
       const upstreamMsg = gResult.data?.error?.message || `Upstream AI service returned HTTP ${gResult.status}.`;
