@@ -6,6 +6,7 @@ import {
   todayPktDate,
   FREE_DAILY_LIMIT
 } from "./_lib/supabase.js";
+import { fetchLiveExternalSignals } from "./_lib/reputation.js";
 
 function parseLooseJson(rawText) {
   if (!rawText) return null;
@@ -117,8 +118,11 @@ export async function onRequest(context) {
       : body.socialHandle || body.domain || body.title || body.queryTarget || "store";
 
     const systemPrompt = `You are TrustLens, a factual consumer-verification analyst with live web search.
-Investigate "${targetName}" (domain: "${body.domain || ""}") by searching Trustpilot, Reddit, ScamAdviser, and public buyer reviews/complaints.
+Investigate "${targetName}" (domain: "${body.domain || ""}") using BOTH:
+1. The live fetched "redditThreads" and "trustpilotLive" evidence provided in the user JSON below, AND
+2. Live Google Search queries including "site:reddit.com" and "site:trustpilot.com" for this brand/store.
 Summarize real customer experiences (delivery speed, product authenticity, refunds, customer service, scam reports) AND assess the on-page store/review signals provided.
+If "redditThreads" is non-empty, you MUST summarize those discussions in "redditSummary" — NEVER say "No Reddit discussions found" when threads are provided.
 Never claim "100% fake" or "100% genuine". Keep bullets under 16 words.
 Output valid JSON ONLY (no markdown fences):
 {
@@ -134,7 +138,7 @@ Output valid JSON ONLY (no markdown fences):
   "sellerPoints": ["Store/policy/review finding 1", "Store/policy/review finding 2"],
   "nextSteps": ["Practical buyer action 1", "Practical buyer action 2"]
 }
-If no public Trustpilot/Reddit reviews exist for the store, set "reputationScore": null and state that clearly instead of guessing.`;
+If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live data nor search), set "reputationScore": null and state that clearly instead of guessing.`;
 
     const extractedReviews = Array.isArray(body.reviews)
       ? body.reviews.slice(0, 12).map((r) => ({
@@ -144,6 +148,12 @@ If no public Trustpilot/Reddit reviews exist for the store, set "reputationScore
         }))
       : [];
 
+    const externalLive = await fetchLiveExternalSignals({
+      domain: body.domain || "",
+      sellerName: isMarketplace ? sellerName : "",
+      targetName
+    });
+
     const textPart = {
       text: JSON.stringify({
         target: targetName,
@@ -152,6 +162,8 @@ If no public Trustpilot/Reddit reviews exist for the store, set "reputationScore
         price: body.detectedPrice || null,
         title: body.title || "",
         reviews: extractedReviews,
+        trustpilotLive: externalLive.trustpilotLive,
+        redditThreads: externalLive.redditThreads,
         excerpt: String(body.textExcerpt || "").slice(0, 1200)
       })
     };
@@ -260,14 +272,23 @@ If no public Trustpilot/Reddit reviews exist for the store, set "reputationScore
       body: { daily_scans_used: newScansUsed, last_scan_date: todayPktDate() }
     });
 
+    const mergedSources = [];
+    const seenUrls = new Set();
+    for (const src of [...externalLive.directSources, ...(usedSearch ? extractGroundingSources(candidate) : [])]) {
+      if (!src?.url || seenUrls.has(src.url)) continue;
+      seenUrls.add(src.url);
+      mergedSources.push(src);
+      if (mergedSources.length >= 6) break;
+    }
+
     return json({
       ok: true,
       plan: profile.plan,
       scansUsed: newScansUsed,
       dailyLimit: FREE_DAILY_LIMIT,
       scansRemaining: isPremium ? null : Math.max(0, FREE_DAILY_LIMIT - newScansUsed),
-      usedSearch,
-      webSources: usedSearch ? extractGroundingSources(candidate) : [],
+      usedSearch: usedSearch || externalLive.directSources.length > 0,
+      webSources: mergedSources,
       analysis: parsed || {
         headline: `Checked ${targetName}`,
         webComplaintsFound: false,

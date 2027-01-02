@@ -224,6 +224,107 @@ test("Gemini 503 High-Demand Fallback: automatically falls back to secondary mod
   );
 });
 
+test("Live Reddit & Trustpilot Fetcher: passes real Reddit threads and Trustpilot score into Gemini and returns direct links", async () => {
+  const today = todayPktDate();
+  const profile = {
+    id: "user_reddit",
+    email: "reddit@example.com",
+    plan: "free",
+    premium_expires_at: null,
+    daily_scans_used: 0,
+    last_scan_date: today
+  };
+
+  let capturedGeminiPrompt = "";
+
+  await withMockFetch(
+    async (url, opts = {}) => {
+      const u = String(url);
+      if (u.endsWith("/auth/v1/user")) {
+        return jsonResponse({ id: "user_reddit", email: "reddit@example.com", email_confirmed_at: "2026-11-15T00:00:00Z" });
+      }
+      if (u.includes("/rest/v1/profiles") && (!opts.method || opts.method === "GET")) {
+        return jsonResponse([profile]);
+      }
+      if (u.includes("/rest/v1/profiles") && opts.method === "PATCH") {
+        Object.assign(profile, JSON.parse(opts.body));
+        return jsonResponse([profile]);
+      }
+      if (u.includes("reddit.com/search.json")) {
+        return jsonResponse({
+          data: {
+            children: [
+              {
+                data: {
+                  title: "Is daraz.pk legit for electronics?",
+                  subreddit: "pakistan",
+                  score: 48,
+                  num_comments: 31,
+                  selftext: "Always check seller ratings and stick to DarazMall.",
+                  permalink: "/r/pakistan/comments/abc123/is_daraz_legit/"
+                }
+              }
+            ]
+          }
+        });
+      }
+      if (u.includes("trustpilot.com/review/")) {
+        return new Response(
+          '<script type="application/ld+json">{"aggregateRating":{"ratingValue":"3.8","reviewCount":"420"}}</script>',
+          { status: 200, headers: { "Content-Type": "text/html" } }
+        );
+      }
+      if (u.includes("generativelanguage.googleapis.com")) {
+        capturedGeminiPrompt = String(opts.body || "");
+        return jsonResponse({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      headline: "Mixed marketplace feedback on Reddit & Trustpilot",
+                      reputationScore: 74,
+                      customerExperienceSummary: "Buyers recommend DarazMall sellers and checking ratings.",
+                      trustpilotSummary: "3.8/5 across 420 Trustpilot reviews.",
+                      redditSummary: "r/pakistan buyers advise sticking to verified DarazMall sellers.",
+                      webComplaintsFound: false,
+                      imageSuspect: false,
+                      webPoints: ["Trustpilot 3.8/5 (420 reviews)", "Active r/pakistan discussions"],
+                      aiPoints: ["Listing text is standard"],
+                      sellerPoints: ["Check individual seller history"],
+                      nextSteps: ["Use Cash on Delivery for third-party sellers"]
+                    })
+                  }
+                ]
+              }
+            }
+          ]
+        });
+      }
+      throw new Error(`Unexpected fetch: ${u}`);
+    },
+    async () => {
+      const res = await inspectHandler({
+        request: new Request("https://trust-lens-web.vercel.app/api/inspect", {
+          method: "POST",
+          headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
+          body: JSON.stringify({ domain: "daraz.pk", title: "Daraz Store" })
+        }),
+        env: TEST_ENV
+      });
+      const data = await res.json();
+      assert.equal(res.status, 200);
+      assert.equal(data.ok, true);
+      assert.equal(data.analysis.reputationScore, 74);
+      assert.ok(capturedGeminiPrompt.includes("Is daraz.pk legit for electronics?"));
+      assert.ok(capturedGeminiPrompt.includes("3.8"));
+      assert.ok(data.webSources.some((s) => s.url.includes("reddit.com/r/pakistan")));
+      assert.ok(data.webSources.some((s) => s.url.includes("trustpilot.com/review/daraz.pk")));
+    }
+  );
+});
+
 test("Premium HTTP 429 Fix: Premium account with 25 scans bypasses Free limit and auto-falls back when Google Search Grounding returns 429", async () => {
   const today = todayPktDate();
   const futureExpiry = new Date(Date.now() + 15 * 86400000).toISOString();
