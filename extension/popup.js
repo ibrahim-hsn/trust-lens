@@ -291,13 +291,15 @@
       })
     );
 
-    // 2. Web Reputation Drawer
+    // 2. Web Reputation & On-Demand AI Check Drawer
     if (aiPending) {
       stack.appendChild(el("div", "skeleton-card"));
     } else {
       stack.appendChild(
         createDrawer({
-          title: "External Reputation (Trustpilot · Reddit)",
+          title: aiResult?.fromCache
+            ? "External Reputation (Cached · 0 credits)"
+            : "External Reputation (Trustpilot · Reddit)",
           dotState: ai?.webComplaintsFound ? "warn" : "info",
           open: true,
           buildBody: (body) => {
@@ -306,7 +308,18 @@
             } else if (aiResult && !aiResult.ok && !aiResult.limitReached) {
               body.appendChild(el("p", "body-copy", aiResult.error || "External reputation summary unavailable."));
             } else {
-              body.appendChild(el("p", "body-copy", "Verify independent buyer feedback using the direct links below."));
+              body.appendChild(
+                el(
+                  "p",
+                  "body-copy",
+                  "Local store & domain signals above used 0 AI credits. Click below only when you want an AI & web reputation scan."
+                )
+              );
+              const runAiBtn = el("button", "btn btn-primary full-w", "Run AI & Web Reputation Check");
+              runAiBtn.type = "button";
+              runAiBtn.style.marginBottom = "8px";
+              runAiBtn.addEventListener("click", () => runOnDemandAiCheck(false));
+              body.appendChild(runAiBtn);
             }
 
             const chips = el("div", "source-chips");
@@ -509,13 +522,65 @@
     );
   }
 
+  async function runOnDemandAiCheck(forceRefresh = false) {
+    const { snapshot, rdap, storeData } = currentRun;
+    if (!snapshot) return;
+    const runId = currentRun.id;
+    renderFullResults(true);
+
+    const skipRdap = Boolean(snapshot.sellerSignals?.isSocialStore || snapshot.sellerSignals?.isMarketplace);
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    const aiResult = await sendMessage({
+      type: "BACKEND_INSPECT",
+      payload: {
+        forceRefresh,
+        cacheKey: snapshot.canonicalUrl || snapshot.url || snapshot.title,
+        captureVisual: snapshot.sourceType !== "query",
+        windowId: tab?.windowId,
+        url: snapshot.url || "",
+        queryTarget: snapshot.sourceType === "query" ? snapshot.title : undefined,
+        domain: rdap?.domain || (skipRdap ? "" : snapshot.hostname),
+        domainAgeDays: rdap?.ageDays ?? null,
+        socialHandle: snapshot.sellerSignals?.socialHandle || null,
+        detectedPrice: snapshot.detectedPrice || null,
+        title: snapshot.title,
+        sellerSignals: snapshot.sellerSignals,
+        reviews: snapshot.reviews,
+        textExcerpt: snapshot.textExcerpt
+      }
+    });
+
+    if (runId !== currentRun.id) return;
+    if (aiResult?.authRequired) {
+      await sendMessage({ type: "AUTH_LOGOUT" });
+      updateAccountUi(null);
+      if (aiResult.code === "EMAIL_NOT_VERIFIED") {
+        document.getElementById("gate-status").textContent = aiResult.error || "Please verify your email address.";
+      }
+      return;
+    }
+
+    currentRun.aiResult = aiResult;
+    currentRun.localReport = window.TrustLensAnalyzer.analyzeSnapshot(snapshot, rdap, {
+      verifiedSeller: Boolean(storeData?.verifiedSeller),
+      communityStats: storeData?.communityStats || null,
+      webComplaintsFound: Boolean(aiResult?.analysis?.webComplaintsFound),
+      imageSuspect: Boolean(aiResult?.analysis?.imageSuspect)
+    });
+
+    const { tlProfile } = await chrome.storage.local.get(["tlProfile"]);
+    if (tlProfile) updateAccountUi(tlProfile);
+    renderFullResults(false);
+  }
+
   async function inspectCurrentTab(forceRefresh = false) {
     const runId = ++currentRun.id;
     currentRun.aiResult = null;
     currentRun.storeData = null;
     document.getElementById("metrics-row").innerHTML = "";
-    setHero("scanning", "Scanning...", "Inspecting active tab", "Checking domain age, policies & seller signals");
-    renderLoadingSkeletons("Evaluating storefront evidence...");
+    setHero("scanning", "Checking...", "Reading active tab", "Loading local signals, RDAP & community data (0 AI credits)");
+    renderLoadingSkeletons("Reading store signals...");
 
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -544,59 +609,30 @@
         : await sendMessage({ type: "LOOKUP_RDAP", hostname: snapshot.hostname });
       if (runId !== currentRun.id) return;
 
-      const localReport = window.TrustLensAnalyzer.analyzeSnapshot(snapshot, rdap);
-      currentRun.snapshot = snapshot;
-      currentRun.rdap = rdap;
-      currentRun.localReport = localReport;
-
       const dbKey = getStoreDbKey(snapshot, rdap);
-      const storePromise = sendMessage({ type: "STORE_LOOKUP", target: dbKey });
-      const aiPromise = sendMessage({
-        type: "BACKEND_INSPECT",
-        payload: {
-          forceRefresh,
-          cacheKey: snapshot.canonicalUrl || snapshot.url,
-          captureVisual: true,
-          windowId: tab.windowId,
-          url: snapshot.url,
-          domain: rdap?.domain || (skipRdap ? "" : snapshot.hostname),
-          domainAgeDays: rdap?.ageDays ?? null,
-          socialHandle: snapshot.sellerSignals?.socialHandle || null,
-          detectedPrice: snapshot.detectedPrice || null,
-          title: snapshot.title,
-          sellerSignals: snapshot.sellerSignals,
-          reviews: snapshot.reviews,
-          textExcerpt: snapshot.textExcerpt
-        }
-      });
-
-      renderFullResults(true);
-
-      const [storeData, aiResult] = await Promise.all([storePromise, aiPromise]);
+      const cacheKey = snapshot.canonicalUrl || snapshot.url;
+      const [storeData, cachedAi] = await Promise.all([
+        sendMessage({ type: "STORE_LOOKUP", target: dbKey }),
+        forceRefresh ? Promise.resolve(null) : sendMessage({ type: "CHECK_INSPECT_CACHE", cacheKey })
+      ]);
       if (runId !== currentRun.id) return;
 
-      if (aiResult?.authRequired) {
-        await sendMessage({ type: "AUTH_LOGOUT" });
-        updateAccountUi(null);
-        if (aiResult.code === "EMAIL_NOT_VERIFIED") {
-          document.getElementById("gate-status").textContent = aiResult.error || "Please verify your email address.";
-        }
-        return;
-      }
-
+      currentRun.snapshot = snapshot;
+      currentRun.rdap = rdap;
       currentRun.storeData = storeData;
-      currentRun.aiResult = aiResult;
+      currentRun.aiResult = cachedAi || null;
       currentRun.localReport = window.TrustLensAnalyzer.analyzeSnapshot(snapshot, rdap, {
         verifiedSeller: Boolean(storeData?.verifiedSeller),
         communityStats: storeData?.communityStats || null,
-        webComplaintsFound: Boolean(aiResult?.analysis?.webComplaintsFound),
-        imageSuspect: Boolean(aiResult?.analysis?.imageSuspect)
+        webComplaintsFound: Boolean(cachedAi?.analysis?.webComplaintsFound),
+        imageSuspect: Boolean(cachedAi?.analysis?.imageSuspect)
       });
 
-      const { tlProfile } = await chrome.storage.local.get(["tlProfile"]);
-      if (tlProfile) updateAccountUi(tlProfile);
-
-      renderFullResults(false);
+      if (forceRefresh) {
+        await runOnDemandAiCheck(true);
+      } else {
+        renderFullResults(false);
+      }
     } catch (err) {
       if (runId !== currentRun.id) return;
       setHero("warn", "Notice", "Could not inspect this tab", err.message);
