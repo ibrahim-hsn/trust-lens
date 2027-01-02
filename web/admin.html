@@ -55,6 +55,9 @@
         <div id="admin-payments" class="grid-2"></div>
         <h2 style="margin-top:2rem;">Certified Seller Audit Applications</h2>
         <div id="admin-sellers" class="grid-2"></div>
+        <h2 style="margin-top:2rem;">Registered Members (Soft Delete: <code>is_deleted = 0 / 1</code>)</h2>
+        <p style="font-size:0.875rem;margin-top:-0.35rem;">Accounts are never hard-deleted from PostgreSQL. Deactivating sets <code>is_deleted = 1</code> and immediately blocks API access while preserving audit history.</p>
+        <div id="admin-users" class="table-wrap"></div>
       </section>
     </div>
   </main>

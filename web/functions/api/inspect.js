@@ -128,6 +128,14 @@ Output valid JSON ONLY:
   "nextSteps": ["Short action 1", "Short action 2"]
 }`;
 
+    const extractedReviews = Array.isArray(body.reviews)
+      ? body.reviews.slice(0, 12).map((r) => ({
+          rating: r?.rating ?? null,
+          date: r?.date ?? null,
+          text: String(r?.text || "").slice(0, 220)
+        }))
+      : [];
+
     const textPart = {
       text: JSON.stringify({
         target: targetName,
@@ -135,6 +143,7 @@ Output valid JSON ONLY:
         domainAgeDays: body.domainAgeDays ?? null,
         price: body.detectedPrice || null,
         title: body.title || "",
+        reviews: extractedReviews,
         excerpt: String(body.textExcerpt || "").slice(0, 1200)
       })
     };

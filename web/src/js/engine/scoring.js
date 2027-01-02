@@ -6,6 +6,7 @@ import { evaluateScamBingo } from "./bingo.js";
 /**
  * Master explainable rule-based Trust Score engine.
  * Weights: Website 30%, Review 30%, Product 20%, Transparency 20%.
+ * Guards against missing evidence passing as "Low Caution".
  */
 export function buildTrustReport({ siteData = {}, productData = {}, reviews = [] }) {
   const startMs = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -18,27 +19,46 @@ export function buildTrustReport({ siteData = {}, productData = {}, reviews = []
     registrar: siteData.registrar
   });
 
-  const overallScore = Math.round(
-    webEval.websiteScore * 0.3 +
-      reviewEval.reviewScore * 0.3 +
-      productEval.productScore * 0.2 +
-      webEval.transparencyScore * 0.2
-  );
-
-  let cautionBand = "Low Caution";
-  if (overallScore < 50) cautionBand = "High Caution";
-  else if (overallScore < 75) cautionBand = "Moderate Caution";
+  const hasReviews = reviewEval.stats.total > 0;
+  const pageReadable = siteData.pageFetched !== false;
 
   // Confidence level depends strictly on how much evidence was available
   let dataPoints = 0;
   if (typeof siteData.domainAgeDays === "number") dataPoints += 2;
-  if (siteData.pageFetched !== false) dataPoints += 2;
+  if (pageReadable) dataPoints += 2;
   if (reviewEval.stats.total >= 8) dataPoints += 3;
   else if (reviewEval.stats.total >= 3) dataPoints += 1;
 
   let confidence = "Low";
   if (dataPoints >= 6) confidence = "High";
   else if (dataPoints >= 3) confidence = "Medium";
+
+  let overallScore;
+  if (!pageReadable && !hasReviews) {
+    // Do not let unmeasured Product/Review defaults inflate an unreadable site into "Low Caution"
+    overallScore = Math.min(
+      55,
+      Math.round(webEval.websiteScore * 0.65 + webEval.transparencyScore * 0.35)
+    );
+  } else {
+    overallScore = Math.round(
+      webEval.websiteScore * 0.3 +
+        reviewEval.reviewScore * 0.3 +
+        productEval.productScore * 0.2 +
+        webEval.transparencyScore * 0.2
+    );
+  }
+
+  let cautionBand = "Low Caution";
+  if (overallScore < 50) {
+    cautionBand = "High Caution";
+  } else if (!pageReadable && !hasReviews) {
+    cautionBand = "Insufficient Information";
+  } else if (confidence === "Low" && (webEval.websiteScore < 75 || !pageReadable)) {
+    cautionBand = "Insufficient Information";
+  } else if (overallScore < 75) {
+    cautionBand = "Moderate Caution";
+  }
 
   const evidenceCards = [
     ...webEval.websiteSignals,
@@ -91,6 +111,9 @@ function buildRecommendations(cards, cautionBand) {
   }
   if (codes.has("EXTREME_DISCOUNT") || codes.has("EXCESSIVE_URGENCY")) {
     recs.push("Ignore countdown pressure and compare the product price across at least two established stores.");
+  }
+  if (cautionBand === "Insufficient Information") {
+    recs.push("Automated inspection could not verify enough storefront signals; inspect policies and independent reviews manually before paying.");
   }
 
   if (recs.length === 0) {

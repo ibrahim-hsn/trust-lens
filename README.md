@@ -23,7 +23,7 @@ Contact: `24l-0053@qu.edu.pk` · Instagram: [@trustlens.digital](https://instagr
 - **Visual Forensics:** Review DNA blocks, Domain-vs-Review Scam Timeline, Scam Pattern Bingo, printable PDF case reports, and an interactive **Detective Mode** challenge.
 - **Companion Chrome Extension (Manifest V3):** Live in-browser store inspection, marketplace seller separation (Daraz, Instagram), **Saved Website Library**, and shared Supabase accounts.
 - **Dual Monetization & Certified Seller Program:**
-  - **Shopper Plans:** Free (unlimited rule-based web scans; 5 AI extension checks/day) & Premium (**PKR 200/month** via Stripe Checkout or local JazzCash/Easypaisa).
+  - **Shopper Plans:** Free (unlimited rule-based web scans; 3 AI extension checks/day) & Premium (**PKR 200/month** via Stripe Checkout or local JazzCash/Easypaisa).
   - **Seller Audits:** **Verified Seller (PKR 1,500 / 90d)** & **2× Money-Back Certified (PKR 3,000 / 90d)** with admin approval and live badge injection on scan reports.
 
 ---

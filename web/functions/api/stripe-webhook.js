@@ -32,13 +32,14 @@ export async function onRequest(context) {
   if (request.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
 
   const secret = String(env.STRIPE_WEBHOOK_SECRET || "").trim();
+  if (!secret) {
+    return json({ ok: false, error: "STRIPE_WEBHOOK_SECRET is not configured." }, 500);
+  }
   const rawBody = await request.text();
   const sigHeader = request.headers.get("stripe-signature") || "";
 
-  if (secret) {
-    const valid = await verifyStripeSignature(rawBody, sigHeader, secret);
-    if (!valid) return json({ ok: false, error: "Invalid Stripe signature" }, 400);
-  }
+  const valid = await verifyStripeSignature(rawBody, sigHeader, secret);
+  if (!valid) return json({ ok: false, error: "Invalid Stripe signature" }, 400);
 
   try {
     const event = JSON.parse(rawBody);

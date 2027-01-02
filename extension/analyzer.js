@@ -362,17 +362,18 @@ window.TrustLensAnalyzer = (() => {
     if (options.verifiedSeller) {
       score += 15;
     }
-    if (options.communityStats && options.communityStats.count > 0) {
+    // Require >= 3 independent community reviews before altering score (prevents single-account review abuse)
+    if (options.communityStats && options.communityStats.count >= 3) {
       const { count, avgRating } = options.communityStats;
       if (avgRating <= 2.4) {
         warnCount++;
         score -= 15;
         findings.unshift({
           level: "warn",
-          title: `Community Warning (${avgRating}/5 from ${count} shopper${count > 1 ? "s" : ""})`,
-          detail: "Other TrustLens users reported negative delivery or quality experiences with this seller."
+          title: `Community Warning (${avgRating}/5 from ${count} shoppers)`,
+          detail: "Multiple TrustLens users reported negative delivery or quality experiences with this seller."
         });
-      } else if (avgRating >= 4.0 && count >= 2) {
+      } else if (avgRating >= 4.0) {
         score += 8;
         findings.unshift({
           level: "ok",

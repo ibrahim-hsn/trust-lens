@@ -21,7 +21,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TrustLens — Check Before You Buy","url":"https://trust-lens-web.vercel.app/","applicationCategory":"SecurityApplication","operatingSystem":"Web, Chrome","description":"Explainable consumer protection platform that checks website credibility, domain age, storefront policies, and review authenticity.","image":"https://trust-lens-web.vercel.app/og-image.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"PKR"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/base.css" />
   <link rel="stylesheet" href="/src/css/components.css" />
@@ -31,63 +31,69 @@
 
   <main>
     <div class="container">
-      <section class="split-hero" aria-labelledby="hero-heading">
+      <!-- Obsidian Command Hero -->
+      <section class="hero-band split-hero" aria-labelledby="hero-heading">
         <div>
-          <span class="eyebrow">Consumer Store &amp; Review Verification</span>
-          <h1 id="hero-heading">Check whether an online store and its reviews are trustworthy.</h1>
-          <p style="margin-top: 0.85rem; font-size: 1.02rem;">
-            Inspect domain registration age via ICANN RDAP, store return and shipping policies, pricing claims, and customer review patterns in one evidence-based report.
+          <span class="eyebrow">Explainable Store &amp; Review Verification</span>
+          <h1 id="hero-heading">Verify any online store before you transfer money.</h1>
+          <p style="margin-top: 0.85rem; font-size: 1rem;">
+            Check ICANN RDAP domain registration age, return and shipping policies, extreme discount traps, and duplicated review clusters in one evidence-backed report.
           </p>
 
-          <form id="home-scan-form" class="folio" style="margin-top: 1.35rem; padding: 1.15rem;" action="/scan.html" method="get">
-            <label for="home-url" style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:0.45rem;">Store or product URL</label>
+          <form id="home-scan-form" style="margin-top: 1.35rem;" action="/scan.html" method="get">
+            <label for="home-url" class="sr-only">Store or product URL</label>
             <div class="scanner-bar">
               <input type="url" id="home-url" name="url" placeholder="https://example-store.com/products/item" required />
               <button type="submit" class="btn btn-primary">Investigate URL</button>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.65rem;font-size:0.8125rem;color:var(--ink-muted);">
-              <span>Free rule-based checks · <a href="/extension.html" style="font-weight:600;">Download Chrome Extension</a></span>
-              <a href="/detective.html" style="font-weight:600;">Try Detective Mode →</a>
-            </div>
           </form>
+
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;margin-top:1.1rem;">
+            <a href="/download.html" class="btn btn-secondary btn-sm" style="background:#141d30;color:#ffffff;border-color:rgba(255,255,255,0.22);">
+              Download Chrome Extension (.ZIP)
+            </a>
+            <a href="/detective.html" style="font-size:0.86rem;font-weight:600;color:#34d399;text-decoration:none;">
+              Try Detective Mode →
+            </a>
+          </div>
         </div>
 
         <aside class="folio" aria-label="Sample explainable Trust Report">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding-bottom:0.9rem;margin-bottom:1rem;border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding-bottom:0.85rem;margin-bottom:0.95rem;border-bottom:1px solid rgba(255,255,255,0.1);">
             <div>
-              <div style="font-weight:600;font-size:0.95rem;">Sample Investigation</div>
-              <div class="mono" style="font-size:0.8rem;color:var(--ink-muted);">flash-deals-watch.xyz</div>
+              <div style="font-weight:600;font-size:0.92rem;color:#ffffff;">Sample Investigation</div>
+              <div class="mono" style="font-size:0.78rem;color:#94a3b8;">flash-deals-watch.xyz</div>
             </div>
             <span class="stamp stamp-danger">High Caution · 46/100</span>
           </div>
 
-          <div class="score-hero" style="margin-bottom:1rem;">
-            <div class="gauge-wrap" style="width:96px;height:96px;">
-              <svg class="gauge-svg" style="width:96px;height:96px;" viewBox="0 0 120 120" aria-hidden="true">
+          <div class="score-hero" style="margin-bottom:0.95rem;">
+            <div class="gauge-wrap" style="width:92px;height:92px;">
+              <svg class="gauge-svg" style="width:92px;height:92px;" viewBox="0 0 120 120" aria-hidden="true">
                 <circle class="gauge-track" cx="60" cy="60" r="50"></circle>
                 <circle class="gauge-fill danger" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="170"></circle>
               </svg>
               <div class="gauge-readout">
-                <div class="gauge-score" style="font-size:1.45rem;">46</div>
-                <div class="gauge-denom">/ 100</div>
+                <div class="gauge-score" style="font-size:1.4rem;">46</div>
+                <div class="gauge-denom" style="color:#94a3b8;">/ 100</div>
               </div>
             </div>
-            <p style="font-size:0.875rem;margin:0;">
-              Domain registered <strong>14 days ago</strong>, advertising <strong>85% off</strong> with <strong>73% of reviews</strong> posted within 48 hours and no refund policy found.
+            <p style="font-size:0.85rem;margin:0;color:#cbd5e1;">
+              Domain registered <strong style="color:#fff;">14 days ago</strong>, advertising <strong style="color:#fff;">85% off</strong> with <strong style="color:#fff;">73% of reviews</strong> posted inside 48 hours.
             </p>
           </div>
 
           <div class="cat-list" style="margin-top:0;">
             <div class="cat-item">
-              <div class="cat-head"><span>Website Trust</span><span class="mono">38/100</span></div>
+              <div class="cat-head"><span>Website</span><span class="mono">38/100</span></div>
               <div class="cat-bar"><div class="cat-bar-fill danger" style="width:38%"></div></div>
             </div>
             <div class="cat-item">
-              <div class="cat-head"><span>Review Trust</span><span class="mono">41/100</span></div>
+              <div class="cat-head"><span>Reviews</span><span class="mono">41/100</span></div>
               <div class="cat-bar"><div class="cat-bar-fill danger" style="width:41%"></div></div>
             </div>
             <div class="cat-item">
-              <div class="cat-head"><span>Product Trust</span><span class="mono">55/100</span></div>
+              <div class="cat-head"><span>Product</span><span class="mono">55/100</span></div>
               <div class="cat-bar"><div class="cat-bar-fill warn" style="width:55%"></div></div>
             </div>
             <div class="cat-item">
@@ -98,102 +104,65 @@
         </aside>
       </section>
 
-      <section class="stat-strip" aria-label="Platform specifications">
-        <div class="stat-tile">
-          <div class="stat-val">4 Pillars</div>
-          <div class="stat-lbl">Website, Reviews, Product &amp; Transparency</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-val">Deterministic</div>
-          <div class="stat-lbl">Reproducible rule engine (&lt; 5 ms)</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-val">ICANN RDAP</div>
-          <div class="stat-lbl">Live domain registration verification</div>
-        </div>
-        <div class="stat-tile">
-          <div class="stat-val">Web + Extension</div>
-          <div class="stat-lbl">Synced reports &amp; saved store library</div>
-        </div>
-      </section>
-
+      <!-- Hairline 4-Pillar Specification Ledger (Zero Repetitive Cards) -->
       <section aria-labelledby="how-heading">
-        <h2 id="how-heading">How every Trust Score is calculated</h2>
-        <p>Scores are derived from observable signals rather than opaque black-box predictions. Every deduction cites its rule and evidence.</p>
-        <div class="grid-4" style="margin-top:1rem;">
-          <article class="folio">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <h3 style="margin:0;">Website Trust</h3>
-              <span class="stamp stamp-neutral mono">30%</span>
-            </div>
-            <p style="margin-top:0.5rem;margin-bottom:0;font-size:0.875rem;">RDAP domain age, HTTPS encryption, hostname complexity, and Google Safe Browsing checks.</p>
-          </article>
-
-          <article class="folio">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <h3 style="margin:0;">Review Trust</h3>
-              <span class="stamp stamp-neutral mono">30%</span>
-            </div>
-            <p style="margin-top:0.5rem;margin-bottom:0;font-size:0.875rem;">3-word shingle duplication clusters, 48-hour bursts, rating-sentiment mismatches, and length uniformity.</p>
-          </article>
-
-          <article class="folio">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <h3 style="margin:0;">Product Trust</h3>
-              <span class="stamp stamp-neutral mono">20%</span>
-            </div>
-            <p style="margin-top:0.5rem;margin-bottom:0;font-size:0.875rem;">Extreme 75–90% discount claims, countdown pressure, artificial scarcity, and thin product specs.</p>
-          </article>
-
-          <article class="folio">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <h3 style="margin:0;">Transparency</h3>
-              <span class="stamp stamp-neutral mono">20%</span>
-            </div>
-            <p style="margin-top:0.5rem;margin-bottom:0;font-size:0.875rem;">Verifiable contact channels, business address, return/refund, privacy, and shipping policies.</p>
-          </article>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0.5rem;">
+          <h2 id="how-heading" style="margin-top:0;">Four deterministic pillars behind every score</h2>
+          <a href="/methodology.html" style="font-size:0.875rem;font-weight:600;">Read full formula →</a>
+        </div>
+        <div class="spec-ledger">
+          <div class="spec-cell">
+            <span class="stamp stamp-neutral mono">30%</span>
+            <h3>Website Trust</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">ICANN RDAP domain age, HTTPS, URL structure, and Safe Browsing threat status.</p>
+          </div>
+          <div class="spec-cell">
+            <span class="stamp stamp-neutral mono">30%</span>
+            <h3>Review Trust</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">3-word shingle duplication clusters, 48-hour bursts, and rating–sentiment mismatches.</p>
+          </div>
+          <div class="spec-cell">
+            <span class="stamp stamp-neutral mono">20%</span>
+            <h3>Product Trust</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Extreme 75–90% discounts, countdown timers, scarcity banners, and thin specs.</p>
+          </div>
+          <div class="spec-cell">
+            <span class="stamp stamp-neutral mono">20%</span>
+            <h3>Transparency</h3>
+            <p style="font-size:0.86rem;margin-bottom:0;">Verifiable contact details, physical address, return/refund, privacy, and shipping terms.</p>
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="tools-heading">
-        <h2 id="tools-heading">Investigation workspace</h2>
-        <div class="grid-3" style="margin-top:1rem;">
-          <article class="folio">
-            <h3 style="margin-top:0;">Review DNA &amp; Timeline</h3>
-            <p style="font-size:0.875rem;">
-              Inspect submitted reviews as an interactive similarity map alongside a domain-registration vs. review-date timeline.
+      <!-- Browser Extension + Workspace Strip -->
+      <section class="grid-2" style="margin-top:2rem;" aria-labelledby="tools-heading">
+        <article class="folio" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <span class="eyebrow">Chrome · Edge · Brave</span>
+            <h2 id="tools-heading" style="margin-top:0;font-size:1.3rem;">Check stores right where you shop</h2>
+            <p style="font-size:0.9rem;">
+              Install the TrustLens Manifest V3 extension to isolate third-party Daraz &amp; Amazon sellers, bookmark trusted stores to your synced Library, and read community buyer warnings in one click.
             </p>
-            <a href="/scan.html" class="btn btn-secondary btn-sm">Open Scanner</a>
-          </article>
+          </div>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="/download.html" class="btn btn-primary btn-sm">Download Extension</a>
+            <a href="/dashboard.html" class="btn btn-secondary btn-sm">Open Trust Passport</a>
+          </div>
+        </article>
 
-          <article class="folio">
-            <h3 style="margin-top:0;">Trust Passport</h3>
-            <p style="font-size:0.875rem;">
-              Store historical reports in your account, compare two sellers side-by-side, and print clean PDF summaries.
+        <article class="folio" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <span class="eyebrow">Visual Forensics</span>
+            <h2 style="margin-top:0;font-size:1.3rem;">Review DNA, Timeline &amp; Detective Mode</h2>
+            <p style="font-size:0.9rem;">
+              Inspect similarity clusters across pasted or CSV-uploaded reviews, compare two sellers side-by-side in Trust Passport, or train your scam-spotting instincts on 5 realistic cases.
             </p>
-            <a href="/dashboard.html" class="btn btn-secondary btn-sm">View Passport</a>
-          </article>
-
-          <article class="folio">
-            <h3 style="margin-top:0;">Certified Seller Audits</h3>
-            <p style="font-size:0.875rem;">
-              Legitimate merchants can apply for a 90-day verified identity and policy audit seal visible on customer scans.
-            </p>
-            <a href="/pricing.html#seller-audit" class="btn btn-secondary btn-sm">Learn More</a>
-          </article>
-        </div>
+          </div>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            <a href="/scan.html" class="btn btn-secondary btn-sm">Open Web Scanner</a>
+            <a href="/detective.html" class="btn btn-secondary btn-sm">Play Detective Mode</a>
+          </div>
+        </article>
       </section>
     </div>
   </main>

@@ -27,11 +27,28 @@ export async function onRequest(context) {
     const body = await request.json().catch(() => ({}));
     const origin = new URL(request.url).origin;
 
-    // Instant verification on return from Stripe Checkout so Premium activates without waiting on webhook
+    // Instant verification on return from Stripe Checkout (idempotent — prevents session replay)
     if (body.action === "verify") {
       const sessionId = String(body.sessionId || "").trim();
       if (!sessionId || !sessionId.startsWith("cs_")) {
         return json({ ok: false, error: "Invalid Stripe session ID." }, 400);
+      }
+
+      // Replay check: if this checkout session was already redeemed, do not extend expiry again
+      const existing = await sbRest(env, "subscriptions", {
+        query: `stripe_session_id=eq.${encodeURIComponent(sessionId)}&limit=1&select=id,user_id,current_period_end`
+      });
+      const prevRow = Array.isArray(existing.data) ? existing.data[0] : null;
+      if (prevRow) {
+        if (prevRow.user_id !== user.id) {
+          return json({ ok: false, error: "This checkout session belongs to another account." }, 403);
+        }
+        return json({
+          ok: true,
+          alreadyActivated: true,
+          plan: profile.plan,
+          expiresAt: prevRow.current_period_end || profile.premium_expires_at
+        });
       }
 
       const sRes = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
@@ -51,7 +68,10 @@ export async function onRequest(context) {
         return json({ ok: false, error: `Payment not completed yet (${sData.payment_status || sData.status}).` }, 400);
       }
 
-      const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+      // Anchor 30-day period to Stripe's immutable session creation timestamp (never Date.now() on replay)
+      const createdMs = typeof sData.created === "number" ? sData.created * 1000 : Date.now();
+      const expiresAt = new Date(createdMs + 30 * 86400000).toISOString();
+
       await sbRest(env, "profiles", {
         method: "PATCH",
         query: `id=eq.${encodeURIComponent(user.id)}`,
@@ -62,20 +82,19 @@ export async function onRequest(context) {
         }
       });
 
-      if (sData.subscription) {
-        await sbRest(env, "subscriptions", {
-          method: "POST",
-          query: "on_conflict=stripe_subscription_id",
-          prefer: "resolution=merge-duplicates",
-          body: {
-            user_id: user.id,
-            stripe_customer_id: sData.customer || null,
-            stripe_subscription_id: String(sData.subscription),
-            status: "active",
-            current_period_end: expiresAt
-          }
-        });
-      }
+      await sbRest(env, "subscriptions", {
+        method: "POST",
+        query: sData.subscription ? "on_conflict=stripe_subscription_id" : "on_conflict=stripe_session_id",
+        prefer: "resolution=merge-duplicates",
+        body: {
+          user_id: user.id,
+          stripe_customer_id: sData.customer || null,
+          stripe_subscription_id: sData.subscription ? String(sData.subscription) : `sess_${sessionId}`,
+          stripe_session_id: sessionId,
+          status: "active",
+          current_period_end: expiresAt
+        }
+      });
 
       return json({ ok: true, plan: "premium", expiresAt });
     }

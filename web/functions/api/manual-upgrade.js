@@ -32,7 +32,17 @@ export async function onRequest(context) {
     const senderPhone = String(body.senderPhone || "").trim().slice(0, 30);
     const transactionId = String(body.transactionId || "").trim().slice(0, 60);
     const screenshotBase64 = String(body.screenshotBase64 || "");
-    const mimeType = String(body.mimeType || "image/jpeg").toLowerCase();
+    const ALLOWED_MIME = new Map([
+      ["image/jpeg", "jpg"],
+      ["image/png", "png"],
+      ["image/webp", "webp"]
+    ]);
+    const rawMime = String(body.mimeType || "image/jpeg").toLowerCase().trim();
+    const ext = ALLOWED_MIME.get(rawMime);
+    if (!ext) {
+      return json({ ok: false, error: "Only JPEG, PNG, or WebP payment screenshots are allowed." }, 400);
+    }
+    const mimeType = rawMime;
 
     if (!paymentMethod || !senderPhone || !transactionId || !screenshotBase64) {
       return json({ ok: false, error: "All fields and payment screenshot are required." }, 400);
@@ -44,7 +54,7 @@ export async function onRequest(context) {
     }
 
     const { url, serviceKey } = getEnv(env);
-    const filePath = `${user.id}/${Date.now()}.jpg`;
+    const filePath = `${user.id}/${Date.now()}.${ext}`;
     const upRes = await fetch(`${url}/storage/v1/object/payment-proofs/${filePath}`, {
       method: "POST",
       headers: {

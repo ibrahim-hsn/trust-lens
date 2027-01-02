@@ -13,12 +13,16 @@ create table if not exists public.profiles (
   daily_scans_used integer not null default 0,
   last_scan_date date,
   detective_best_score integer not null default 0,
+  is_deleted integer not null default 0 check (is_deleted in (0, 1)),
+  deleted_at timestamptz,
   created_at timestamptz not null default now()
 );
 
 -- Safe column upgrades if profiles table already exists from an earlier version
 alter table public.profiles add column if not exists stripe_customer_id text;
 alter table public.profiles add column if not exists detective_best_score integer not null default 0;
+alter table public.profiles add column if not exists is_deleted integer not null default 0;
+alter table public.profiles add column if not exists deleted_at timestamptz;
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer as $$
@@ -119,7 +123,7 @@ create table if not exists public.trust_reports (
   scan_id bigint unique not null references public.scans(id) on delete cascade,
   user_id uuid references public.profiles(id) on delete cascade,
   overall_score integer not null check (overall_score between 0 and 100),
-  caution_band text not null check (caution_band in ('Low Caution', 'Moderate Caution', 'High Caution')),
+  caution_band text not null check (caution_band in ('Low Caution', 'Moderate Caution', 'High Caution', 'Insufficient Information')),
   confidence text not null check (confidence in ('Low', 'Medium', 'High')),
   website_score integer not null,
   product_score integer not null,
@@ -156,6 +160,7 @@ create table if not exists public.subscriptions (
   user_id uuid not null references public.profiles(id) on delete cascade,
   stripe_customer_id text,
   stripe_subscription_id text unique,
+  stripe_session_id text unique,
   status text not null default 'inactive',
   current_period_end timestamptz,
   created_at timestamptz not null default now(),
@@ -239,7 +244,8 @@ create table if not exists public.store_reviews (
   author_name text not null,
   rating integer not null check (rating between 1 and 5),
   comment text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (user_id, store_key)
 );
 
 create index if not exists idx_store_reviews_key on public.store_reviews(store_key);

@@ -249,7 +249,8 @@ export function evaluateWebsiteAndTransparency(siteData = {}) {
     });
   }
 
-  if (siteData.community && siteData.community.count > 0) {
+  // Require >= 3 independent community reviews before adjusting numeric score (prevents single-account review abuse)
+  if (siteData.community && siteData.community.count >= 3) {
     const { count, avgRating } = siteData.community;
     if (avgRating <= 2.4) {
       websiteScore -= 15;
@@ -258,10 +259,10 @@ export function evaluateWebsiteAndTransparency(siteData = {}) {
         category: "website",
         severity: "danger",
         pointsDelta: -15,
-        title: `Low TrustLens Shopper Rating (${avgRating}/5 across ${count} report${count > 1 ? "s" : ""})`,
-        evidence: "Verified TrustLens users reported negative delivery or authenticity experiences with this seller."
+        title: `Low TrustLens Shopper Rating (${avgRating}/5 across ${count} reports)`,
+        evidence: "Multiple verified TrustLens users reported negative delivery or authenticity experiences with this seller."
       });
-    } else if (avgRating >= 4.0 && count >= 2) {
+    } else if (avgRating >= 4.0) {
       websiteSignals.push({
         ruleCode: "COMMUNITY_POSITIVE",
         category: "website",

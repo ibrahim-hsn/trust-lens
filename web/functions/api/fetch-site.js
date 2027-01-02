@@ -12,6 +12,27 @@ const BROWSER_HEADERS = {
   "Accept-Language": "en-US,en;q=0.9"
 };
 
+export function isBlockedHost(hostname) {
+  const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost")) {
+    return true;
+  }
+  // Block IPv6 loopback / link-local / unique-local
+  if (h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd") || h.includes(":")) {
+    return true;
+  }
+  // Block IPv4 loopback, RFC1918 private, link-local metadata (169.254.169.254), and 0.0.0.0/8
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+  }
+  return false;
+}
+
 function extractDomain(hostname) {
   const clean = hostname.toLowerCase().replace(/^www\./, "");
   const parts = clean.split(".").filter(Boolean);
@@ -243,6 +264,13 @@ export async function onRequest(context) {
       parsed = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
     } catch {
       return json({ ok: false, error: "Invalid URL format." }, 400);
+    }
+
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return json({ ok: false, error: "Only HTTP and HTTPS URLs are supported." }, 400);
+    }
+    if (isBlockedHost(parsed.hostname)) {
+      return json({ ok: false, error: "Private, loopback, or internal network addresses cannot be scanned." }, 400);
     }
 
     const domain = extractDomain(parsed.hostname);

@@ -97,6 +97,24 @@ export async function onRequest(context) {
     });
     const websiteId = Array.isArray(siteUp.data) ? siteUp.data[0]?.id : null;
 
+    // Insert product record linked to website
+    let productId = null;
+    if (websiteId) {
+      const prodIns = await sbRest(env, "products", {
+        method: "POST",
+        prefer: "return=representation",
+        body: {
+          website_id: websiteId,
+          url: rec.url || domain,
+          title: String(rec.productTitle || rec.productData?.title || domain).slice(0, 180),
+          listed_price: rec.productData?.listedPrice ?? null,
+          original_price: rec.productData?.originalPrice ?? null,
+          discount_pct: rec.productData?.discountPct ?? null
+        }
+      });
+      productId = Array.isArray(prodIns.data) ? prodIns.data[0]?.id : null;
+    }
+
     // Insert scan
     const scanIns = await sbRest(env, "scans", {
       method: "POST",
@@ -104,12 +122,57 @@ export async function onRequest(context) {
       body: {
         user_id: user.id,
         website_id: websiteId,
+        product_id: productId,
         input_url: rec.url || domain,
         review_count: rep.stats?.total || 0,
         duration_ms: rep.durationMs || 0
       }
     });
     const scanId = Array.isArray(scanIns.data) ? scanIns.data[0]?.id : null;
+
+    // Persist normalized child tables: reviews, website_signals, review_signals
+    if (scanId) {
+      const rawReviews = Array.isArray(body.reviews) ? body.reviews.slice(0, 40) : [];
+      const cards = Array.isArray(rep.evidenceCards) ? rep.evidenceCards : [];
+      const webSigs = cards
+        .filter((c) => ["website", "product", "transparency"].includes(c.category))
+        .map((c) => ({
+          scan_id: scanId,
+          rule_code: String(c.ruleCode || "RULE").slice(0, 60),
+          category: c.category,
+          severity: ["ok", "warn", "danger"].includes(c.severity) ? c.severity : "warn",
+          points_delta: Number(c.pointsDelta) || 0,
+          title: String(c.title || "").slice(0, 180),
+          evidence: String(c.evidence || "").slice(0, 400)
+        }));
+      const revSigs = cards
+        .filter((c) => c.category === "review")
+        .map((c) => ({
+          scan_id: scanId,
+          rule_code: String(c.ruleCode || "REVIEW_RULE").slice(0, 60),
+          severity: ["ok", "warn", "danger"].includes(c.severity) ? c.severity : "warn",
+          points_delta: Number(c.pointsDelta) || 0,
+          title: String(c.title || "").slice(0, 180),
+          evidence: String(c.evidence || "").slice(0, 400)
+        }));
+
+      await Promise.all([
+        rawReviews.length
+          ? sbRest(env, "reviews", {
+              method: "POST",
+              body: rawReviews.map((r) => ({
+                scan_id: scanId,
+                reviewer_name: r.author ? String(r.author).slice(0, 80) : null,
+                rating: r.rating >= 1 && r.rating <= 5 ? Math.round(r.rating) : null,
+                review_date: r.date && /^\d{4}-\d{2}-\d{2}/.test(String(r.date)) ? String(r.date).slice(0, 10) : null,
+                body: String(r.text || "").slice(0, 800)
+              }))
+            })
+          : Promise.resolve(),
+        webSigs.length ? sbRest(env, "website_signals", { method: "POST", body: webSigs }) : Promise.resolve(),
+        revSigs.length ? sbRest(env, "review_signals", { method: "POST", body: revSigs }) : Promise.resolve()
+      ]);
+    }
 
     // Insert trust_report
     const repIns = await sbRest(env, "trust_reports", {
