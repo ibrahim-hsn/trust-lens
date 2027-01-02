@@ -16,13 +16,56 @@ export function extractBrandTerms(domain = "", sellerName = "", targetName = "")
     : "";
 
   const cleanSeller = String(sellerName || "").trim();
-  const primaryQuery = cleanSeller || cleanDomain || String(targetName || "").trim();
+  // People on Reddit almost always discuss the brand name (e.g. "coolkapray"), not "coolkapray.com"
+  const primaryQuery = cleanSeller || (rootBrand.length >= 3 ? rootBrand : cleanDomain) || String(targetName || "").trim();
   const fallbackQuery =
-    !cleanSeller && rootBrand && rootBrand.length >= 3 && rootBrand !== cleanDomain
-      ? rootBrand
-      : "";
+    !cleanSeller && cleanDomain && cleanDomain !== primaryQuery ? cleanDomain : "";
 
   return { cleanDomain, rootBrand, primaryQuery, fallbackQuery };
+}
+
+async function queryDuckDuckGoReddit(query) {
+  if (!query || query.length < 2) return [];
+  try {
+    const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(`site:reddit.com "${query}"`)}`;
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
+        Accept: "text/html"
+      },
+      signal: AbortSignal.timeout(3500)
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const threads = [];
+    const linkRe = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let m;
+    while ((m = linkRe.exec(html)) !== null && threads.length < 5) {
+      let rawHref = m[1].replace(/&amp;/g, "&");
+      const uddg = rawHref.match(/[?&]uddg=([^&]+)/);
+      if (uddg) {
+        try {
+          rawHref = decodeURIComponent(uddg[1]);
+        } catch {
+          // keep rawHref
+        }
+      }
+      if (!rawHref.includes("reddit.com/r/")) continue;
+      const title = m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
+      const subMatch = rawHref.match(/reddit\.com\/(r\/[^/?#]+)/i);
+      threads.push({
+        title: title || "Reddit discussion",
+        subreddit: subMatch ? subMatch[1] : "Reddit",
+        score: null,
+        numComments: null,
+        snippet: "",
+        url: rawHref
+      });
+    }
+    return threads;
+  } catch {
+    return [];
+  }
 }
 
 async function queryRedditJson(query) {
@@ -59,6 +102,10 @@ async function fetchRedditThreads(primaryQuery, fallbackQuery) {
     let threads = await queryRedditJson(primaryQuery);
     if (threads.length === 0 && fallbackQuery) {
       threads = await queryRedditJson(fallbackQuery);
+    }
+    // Vercel/cloud IPs are sometimes 403-blocked by reddit.com/search.json — fall back to DuckDuckGo site:reddit.com
+    if (threads.length === 0 && primaryQuery) {
+      threads = await queryDuckDuckGoReddit(primaryQuery);
     }
     return threads;
   } catch {

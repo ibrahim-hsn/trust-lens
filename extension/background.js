@@ -235,12 +235,52 @@ function normalizeCacheKey(raw) {
   }
 }
 
+async function fetchRedditThreadsFromBrowser(domain, sellerName, targetName) {
+  const cleanDomain = String(domain || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split("/")[0];
+  const rootBrand = cleanDomain ? cleanDomain.split(".")[0].replace(/[-_]+/g, " ").trim() : "";
+  const query = String(sellerName || "").trim() || (rootBrand.length >= 3 ? rootBrand : cleanDomain) || String(targetName || "").trim();
+  if (!query || query.length < 2) return [];
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(
+      `https://www.reddit.com/search.json?q=${encodeURIComponent(query)}&sort=relevance&t=all&limit=6`,
+      { headers: { Accept: "application/json" }, signal: controller.signal }
+    );
+    clearTimeout(timer);
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => null);
+    const children = data?.data?.children;
+    if (!Array.isArray(children)) return [];
+    return children
+      .map((c) => c?.data)
+      .filter((p) => p && p.title && p.permalink)
+      .slice(0, 5)
+      .map((p) => ({
+        title: String(p.title).slice(0, 140),
+        subreddit: p.subreddit ? `r/${p.subreddit}` : "Reddit",
+        score: typeof p.score === "number" ? p.score : 0,
+        numComments: typeof p.num_comments === "number" ? p.num_comments : 0,
+        snippet: String(p.selftext || "").replace(/\s+/g, " ").trim().slice(0, 220),
+        url: `https://www.reddit.com${p.permalink}`
+      }));
+  } catch {
+    return [];
+  }
+}
+
 async function getCachedInspect(rawKey) {
   const { tlProfile } = await getStoredAuth();
   const plan = tlProfile?.plan || "free";
   const norm = normalizeCacheKey(rawKey);
   if (!norm) return null;
-  const cacheKey = `tl_v5_${plan}_${norm}`;
+  const cacheKey = `tl_v6_${plan}_${norm}`;
   const cached = await chrome.storage.local.get([cacheKey]);
   const entry = cached?.[cacheKey];
   if (entry && Date.now() - entry.ts < CACHE_TTL_MS) {
@@ -253,17 +293,21 @@ async function runBackendInspect(payload) {
   const { tlProfile } = await getStoredAuth();
   const plan = tlProfile?.plan || "free";
   const norm = normalizeCacheKey(payload.cacheKey || payload.url || payload.queryTarget);
-  const cacheKey = `tl_v5_${plan}_${norm}`;
+  const cacheKey = `tl_v6_${plan}_${norm}`;
 
   if (!payload.forceRefresh) {
     const hit = await getCachedInspect(norm);
     if (hit) return hit;
   }
 
-  const screenshotBase64 =
-    plan === "premium" && payload.captureVisual
-      ? await captureTabBase64(payload.windowId)
-      : null;
+  const [screenshotBase64, redditThreads] = await Promise.all([
+    plan === "premium" && payload.captureVisual ? captureTabBase64(payload.windowId) : Promise.resolve(null),
+    fetchRedditThreadsFromBrowser(
+      payload.domain,
+      payload.sellerSignals?.isMarketplace ? payload.sellerSignals?.sellerName : "",
+      payload.queryTarget || payload.title
+    )
+  ]);
 
   const { status, data } = await authedFetch("/api/inspect", {
     method: "POST",
@@ -278,6 +322,7 @@ async function runBackendInspect(payload) {
       queryTarget: payload.queryTarget,
       sellerSignals: payload.sellerSignals,
       reviews: payload.reviews,
+      redditThreads,
       textExcerpt: payload.textExcerpt,
       screenshotBase64
     })

@@ -154,16 +154,54 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
       targetName
     });
 
+    // Merge Reddit threads fetched directly by the Chrome extension (user's residential IP — never datacenter-blocked)
+    const clientReddit = Array.isArray(body.redditThreads)
+      ? body.redditThreads
+          .filter((t) => t && t.title && typeof t.url === "string" && t.url.includes("reddit.com"))
+          .slice(0, 5)
+          .map((t) => ({
+            title: String(t.title).slice(0, 140),
+            subreddit: String(t.subreddit || "Reddit").slice(0, 40),
+            score: typeof t.score === "number" ? t.score : null,
+            numComments: typeof t.numComments === "number" ? t.numComments : null,
+            snippet: String(t.snippet || "").slice(0, 220),
+            url: String(t.url)
+          }))
+      : [];
+
+    const combinedReddit = [];
+    const seenRedditUrls = new Set();
+    for (const t of [...clientReddit, ...externalLive.redditThreads]) {
+      if (!t?.url || seenRedditUrls.has(t.url)) continue;
+      seenRedditUrls.add(t.url);
+      combinedReddit.push(t);
+      if (combinedReddit.length >= 5) break;
+    }
+
+    const combinedDirectSources = [...externalLive.directSources];
+    for (const t of clientReddit.slice(0, 3)) {
+      if (!combinedDirectSources.some((s) => s.url === t.url)) {
+        combinedDirectSources.push({
+          title: `${t.subreddit}: ${t.title.slice(0, 42)}`,
+          url: t.url
+        });
+      }
+    }
+
+    const cleanDomainForBrand = String(body.domain || "").replace(/^www\./i, "").toLowerCase();
+    const brandName = cleanDomainForBrand ? cleanDomainForBrand.split(".")[0] : targetName;
+
     const textPart = {
       text: JSON.stringify({
         target: targetName,
+        brandName,
         domain: body.domain || "",
         domainAgeDays: body.domainAgeDays ?? null,
         price: body.detectedPrice || null,
         title: body.title || "",
         reviews: extractedReviews,
         trustpilotLive: externalLive.trustpilotLive,
-        redditThreads: externalLive.redditThreads,
+        redditThreads: combinedReddit,
         excerpt: String(body.textExcerpt || "").slice(0, 1200)
       })
     };
@@ -274,7 +312,7 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
 
     const mergedSources = [];
     const seenUrls = new Set();
-    for (const src of [...externalLive.directSources, ...(usedSearch ? extractGroundingSources(candidate) : [])]) {
+    for (const src of [...combinedDirectSources, ...(usedSearch ? extractGroundingSources(candidate) : [])]) {
       if (!src?.url || seenUrls.has(src.url)) continue;
       seenUrls.add(src.url);
       mergedSources.push(src);
@@ -287,7 +325,7 @@ If no public Trustpilot/Reddit reviews exist anywhere (neither in provided live 
       scansUsed: newScansUsed,
       dailyLimit: FREE_DAILY_LIMIT,
       scansRemaining: isPremium ? null : Math.max(0, FREE_DAILY_LIMIT - newScansUsed),
-      usedSearch: usedSearch || externalLive.directSources.length > 0,
+      usedSearch: usedSearch || combinedDirectSources.length > 0,
       webSources: mergedSources,
       analysis: parsed || {
         headline: `Checked ${targetName}`,
