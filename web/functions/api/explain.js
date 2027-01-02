@@ -1,5 +1,4 @@
 import { json, getAuthenticatedProfile, getGeminiModelChain } from "./_lib/supabase.js";
-import { fetchLiveExternalSignals } from "./_lib/reputation.js";
 
 function parseLooseJson(rawText) {
   if (!rawText) return null;
@@ -70,22 +69,22 @@ export async function onRequest(context) {
     const body = await request.json().catch(() => ({}));
     const modelChain = getGeminiModelChain(env.GEMINI_MODEL);
     const domain = String(body.domain || body.title || "this store").trim();
-    const externalLive = await fetchLiveExternalSignals({ domain, targetName: domain });
+    const cleanDomain = domain.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+    const brandName = cleanDomain.includes(".") ? cleanDomain.split(".")[0].replace(/[-_]+/g, " ") : domain;
 
-    const prompt = `You are TrustLens, a consumer-protection analyst.
-Investigate "${domain}" using BOTH the live fetched Trustpilot/Reddit data below AND live Google Search ("site:reddit.com" and "site:trustpilot.com").
-If "redditThreads" is non-empty, you MUST summarize those threads in "redditSummary" — never say "No Reddit discussions found".
+    const prompt = `Use Google Search right now to investigate "${brandName}" (${cleanDomain}) on Trustpilot and Reddit.
+Search specifically for:
+1) "${brandName}" reddit (buyer discussions, delivery, product quality, complaints)
+2) "${cleanDomain}" trustpilot AND "${brandName}" trustpilot (star rating, review count, customer feedback)
 Never claim a seller is "100% scam" or "100% genuine".
 Return valid JSON ONLY (no markdown fences):
 {
   "reputationScore": 75,
-  "trustpilotSummary": "Trustpilot rating and key customer experience (or 'No Trustpilot listing found.')",
-  "redditSummary": "Reddit buyer feedback/warnings (or 'No Reddit discussions found.')",
+  "trustpilotSummary": "Trustpilot star rating, review count, and key customer experience (or 'No Trustpilot listing found.' only if search confirms none)",
+  "redditSummary": "Summary of real Reddit buyer feedback/threads (or 'No Reddit discussions found.' only if search confirms none)",
   "explanation": "3-4 clear sentences combining the rule-based score with real Trustpilot/Reddit customer experiences and what to check next."
 }
-If no public Trustpilot or Reddit reviews exist anywhere, set "reputationScore": null.
-Live Trustpilot data: ${JSON.stringify(externalLive.trustpilotLive)}
-Live Reddit threads: ${JSON.stringify(externalLive.redditThreads)}
+Only set "reputationScore": null if live Google Search finds zero Trustpilot and zero Reddit discussions.
 Rule-based report data: ${JSON.stringify(body)}`;
 
     const endpointFor = (model) =>
@@ -124,9 +123,11 @@ Rule-based report data: ${JSON.stringify(body)}`;
     let result = null;
 
     if (searchEnabled) {
-      result = await callModel(modelChain[0], true);
-      if (!result.ok && result.status === 503 && modelChain[1]) {
-        result = await callModel(modelChain[1], true);
+      for (const model of modelChain) {
+        result = await callModel(model, true);
+        if (result.ok) break;
+        if (result.status === 429 || result.status === 403) break;
+        if (![400, 404, 500, 503].includes(result.status)) break;
       }
     }
 
@@ -146,26 +147,15 @@ Rule-based report data: ${JSON.stringify(body)}`;
         typeof parsed?.reputationScore === "number" && Number.isFinite(parsed.reputationScore)
           ? Math.max(0, Math.min(100, Math.round(parsed.reputationScore)))
           : null;
-      const mergedSources = [];
-      const seenUrls = new Set();
-      for (const src of [
-        ...externalLive.directSources,
-        ...(result.usedSearch ? extractGroundingSources(candidate) : [])
-      ]) {
-        if (!src?.url || seenUrls.has(src.url)) continue;
-        seenUrls.add(src.url);
-        mergedSources.push(src);
-        if (mergedSources.length >= 6) break;
-      }
       return json({
         ok: true,
         model: result.model,
-        usedSearch: result.usedSearch || externalLive.directSources.length > 0,
+        usedSearch: result.usedSearch,
         reputationScore: repScore,
         trustpilotSummary: parsed?.trustpilotSummary || "",
         redditSummary: parsed?.redditSummary || "",
         explanation: parsed?.explanation || rawText || "No summary returned.",
-        webSources: mergedSources
+        webSources: result.usedSearch ? extractGroundingSources(candidate) : []
       });
     }
 

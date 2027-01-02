@@ -224,7 +224,7 @@ test("Gemini 503 High-Demand Fallback: automatically falls back to secondary mod
   );
 });
 
-test("Live Reddit & Trustpilot Fetcher: passes real Reddit threads and Trustpilot score into Gemini and returns direct links", async () => {
+test("Live Google Search Grounding: passes clean root brand prompt (no null/empty poisoning) and returns grounded Reddit & Trustpilot sources", async () => {
   const today = todayPktDate();
   const profile = {
     id: "user_reddit",
@@ -235,7 +235,7 @@ test("Live Reddit & Trustpilot Fetcher: passes real Reddit threads and Trustpilo
     last_scan_date: today
   };
 
-  let capturedGeminiPrompt = "";
+  let capturedGeminiBody = "";
 
   await withMockFetch(
     async (url, opts = {}) => {
@@ -250,50 +250,32 @@ test("Live Reddit & Trustpilot Fetcher: passes real Reddit threads and Trustpilo
         Object.assign(profile, JSON.parse(opts.body));
         return jsonResponse([profile]);
       }
-      if (u.includes("reddit.com/search.json")) {
-        return jsonResponse({
-          data: {
-            children: [
-              {
-                data: {
-                  title: "Is daraz.pk legit for electronics?",
-                  subreddit: "pakistan",
-                  score: 48,
-                  num_comments: 31,
-                  selftext: "Always check seller ratings and stick to DarazMall.",
-                  permalink: "/r/pakistan/comments/abc123/is_daraz_legit/"
-                }
-              }
-            ]
-          }
-        });
-      }
-      if (u.includes("trustpilot.com/review/")) {
-        return new Response(
-          '<script type="application/ld+json">{"aggregateRating":{"ratingValue":"3.8","reviewCount":"420"}}</script>',
-          { status: 200, headers: { "Content-Type": "text/html" } }
-        );
-      }
       if (u.includes("generativelanguage.googleapis.com")) {
-        capturedGeminiPrompt = String(opts.body || "");
+        capturedGeminiBody = String(opts.body || "");
         return jsonResponse({
           candidates: [
             {
+              groundingMetadata: {
+                groundingChunks: [
+                  { web: { uri: "https://www.reddit.com/r/PakistanFashionAdvice/comments/xyz/coolkapray/", title: "r/PakistanFashionAdvice: coolkapray review" } },
+                  { web: { uri: "https://www.trustpilot.com/review/zerolifestyle.co", title: "Zero Lifestyle Reviews on Trustpilot" } }
+                ]
+              },
               content: {
                 parts: [
                   {
                     text: JSON.stringify({
-                      headline: "Mixed marketplace feedback on Reddit & Trustpilot",
-                      reputationScore: 74,
-                      customerExperienceSummary: "Buyers recommend DarazMall sellers and checking ratings.",
-                      trustpilotSummary: "3.8/5 across 420 Trustpilot reviews.",
-                      redditSummary: "r/pakistan buyers advise sticking to verified DarazMall sellers.",
-                      webComplaintsFound: false,
+                      headline: "Mixed buyer reviews found on Reddit & Trustpilot",
+                      reputationScore: 68,
+                      customerExperienceSummary: "Buyers on Reddit report mixed fabric quality and delivery delays.",
+                      trustpilotSummary: "3.4/5 across Trustpilot reviews.",
+                      redditSummary: "Multiple r/PakistanFashionAdvice threads discuss quality and delivery.",
+                      webComplaintsFound: true,
                       imageSuspect: false,
-                      webPoints: ["Trustpilot 3.8/5 (420 reviews)", "Active r/pakistan discussions"],
-                      aiPoints: ["Listing text is standard"],
-                      sellerPoints: ["Check individual seller history"],
-                      nextSteps: ["Use Cash on Delivery for third-party sellers"]
+                      webPoints: ["Active r/PakistanFashionAdvice threads", "Mixed delivery reviews"],
+                      aiPoints: ["Listing copy is standard"],
+                      sellerPoints: ["Check return terms before ordering"],
+                      nextSteps: ["Use Cash on Delivery"]
                     })
                   }
                 ]
@@ -309,18 +291,21 @@ test("Live Reddit & Trustpilot Fetcher: passes real Reddit threads and Trustpilo
         request: new Request("https://trust-lens-web.vercel.app/api/inspect", {
           method: "POST",
           headers: { Authorization: "Bearer tok", "Content-Type": "application/json" },
-          body: JSON.stringify({ domain: "daraz.pk", title: "Daraz Store" })
+          body: JSON.stringify({ domain: "coolkapray.com", title: "CoolKapray Store" })
         }),
         env: TEST_ENV
       });
       const data = await res.json();
       assert.equal(res.status, 200);
       assert.equal(data.ok, true);
-      assert.equal(data.analysis.reputationScore, 74);
-      assert.ok(capturedGeminiPrompt.includes("Is daraz.pk legit for electronics?"));
-      assert.ok(capturedGeminiPrompt.includes("3.8"));
-      assert.ok(data.webSources.some((s) => s.url.includes("reddit.com/r/pakistan")));
-      assert.ok(data.webSources.some((s) => s.url.includes("trustpilot.com/review/daraz.pk")));
+      assert.equal(data.usedSearch, true);
+      assert.equal(data.analysis.reputationScore, 68);
+      const userPromptText = JSON.parse(capturedGeminiBody).contents[0].parts[0].text;
+      assert.ok(userPromptText.includes('"coolkapray" reddit'));
+      assert.ok(!userPromptText.includes('"trustpilotLive":null'));
+      assert.ok(!userPromptText.includes('"redditThreads":[]'));
+      assert.ok(data.webSources.some((s) => s.url.includes("reddit.com/r/PakistanFashionAdvice")));
+      assert.ok(data.webSources.some((s) => s.url.includes("trustpilot.com/review/zerolifestyle.co")));
     }
   );
 });

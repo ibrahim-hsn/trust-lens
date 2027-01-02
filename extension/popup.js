@@ -320,37 +320,46 @@
           open: true,
           buildBody: (body) => {
             if (ai) {
-              if (aiRepScore !== null) {
-                const badge = el(
-                  "div",
-                  `signal-item ${aiRepScore >= 75 ? "ok" : aiRepScore >= 50 ? "info" : "warn"}`
-                );
-                badge.appendChild(
+              if (!aiResult?.usedSearch) {
+                const notice = el("div", "signal-item warn");
+                notice.appendChild(el("div", "signal-title", "Live Web Search Unavailable (On-Page AI Only)"));
+                notice.appendChild(
                   el(
                     "div",
-                    "signal-title",
-                    `AI Customer Reputation Score: ${aiRepScore}/100${aiResult?.usedSearch ? " · Live Web Search" : ""}`
+                    "signal-detail",
+                    "Google Search Grounding quota was temporarily busy, so Trustpilot & Reddit were not queried live. Use the quick links below or retry in a minute."
                   )
                 );
-                if (ai.customerExperienceSummary) {
-                  badge.appendChild(el("div", "signal-detail", ai.customerExperienceSummary));
+                body.appendChild(notice);
+              } else {
+                if (aiRepScore !== null) {
+                  const badge = el(
+                    "div",
+                    `signal-item ${aiRepScore >= 75 ? "ok" : aiRepScore >= 50 ? "info" : "warn"}`
+                  );
+                  badge.appendChild(
+                    el("div", "signal-title", `AI Customer Reputation Score: ${aiRepScore}/100 · Live Web Search`)
+                  );
+                  if (ai.customerExperienceSummary) {
+                    badge.appendChild(el("div", "signal-detail", ai.customerExperienceSummary));
+                  }
+                  body.appendChild(badge);
+                } else if (ai.customerExperienceSummary) {
+                  body.appendChild(el("p", "body-copy", ai.customerExperienceSummary));
                 }
-                body.appendChild(badge);
-              } else if (ai.customerExperienceSummary) {
-                body.appendChild(el("p", "body-copy", ai.customerExperienceSummary));
-              }
 
-              if (ai.trustpilotSummary) {
-                const tp = el("div", "signal-item info");
-                tp.appendChild(el("div", "signal-title", "Trustpilot Experience"));
-                tp.appendChild(el("div", "signal-detail", ai.trustpilotSummary));
-                body.appendChild(tp);
-              }
-              if (ai.redditSummary) {
-                const rd = el("div", "signal-item info");
-                rd.appendChild(el("div", "signal-title", "Reddit Discussions"));
-                rd.appendChild(el("div", "signal-detail", ai.redditSummary));
-                body.appendChild(rd);
+                if (ai.trustpilotSummary) {
+                  const tp = el("div", "signal-item info");
+                  tp.appendChild(el("div", "signal-title", "Trustpilot Experience"));
+                  tp.appendChild(el("div", "signal-detail", ai.trustpilotSummary));
+                  body.appendChild(tp);
+                }
+                if (ai.redditSummary) {
+                  const rd = el("div", "signal-item info");
+                  rd.appendChild(el("div", "signal-title", "Reddit Discussions"));
+                  rd.appendChild(el("div", "signal-detail", ai.redditSummary));
+                  body.appendChild(rd);
+                }
               }
               if (ai.webPoints?.length) {
                 appendBullets(body, ai.webPoints);
